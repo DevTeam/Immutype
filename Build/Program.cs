@@ -22,6 +22,14 @@ if (!File.Exists(solutionFile))
     return 1;
 }
 
+// Program.cs is also loaded as a script by Program.csx.
+#if BUILD_README
+if (args is ["readme"])
+{
+    return await BuildDocumentation.ReadmeTarget.RunAsync(currentDir);
+}
+#endif
+
 var outputDir = Path.Combine("Immutype", "Bin", configuration);
 
 // Which Roslyn builds to build and test: all when empty, a list such as "3.8" or "3.8,4.0",

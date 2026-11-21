@@ -1,10 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
     <PropertyGroup>
+        <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+        <DefineConstants>$(DefineConstants);BUILD_README</DefineConstants>
         <OutputType>Exe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
     </PropertyGroup>
     <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="CSharpInteractive" Version="1.2.3" NoWarn="true" />
     </ItemGroup>
 </Project>
