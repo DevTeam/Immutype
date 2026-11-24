@@ -5,7 +5,6 @@ namespace Immutype;
 
 using Core;
 using Pure.DI;
-using static Pure.DI.Lifetime;
 using static Pure.DI.Tag;
 
 internal partial class Composition
@@ -15,20 +14,7 @@ internal partial class Composition
             ISourceBuilder SourceBuilder,
             IComponentsBuilder ComponentsBuilder,
             ITypeSyntaxFilter SyntaxFilter)>(nameof(Root))
-
-        .DefaultLifetime(PerBlock)
-            .Bind().To<SourceBuilder>()
-            .Bind().To<SyntaxInfo>()
-            .Bind().To<NameService>()
-            .Bind().To<ExtensionsFactory>()
-            .Bind().To<MethodsFactory>()
-            .Bind().To<MethodWriter>()
-            .Bind().To<DataContainerFactory>()
-            .Bind(Unique).To<MethodWithFactory>()
-            .Bind(Unique).To<MethodAddRemoveFactory>()
-            .Bind().To<CommentsGenerator>()
-            .Bind().To<Information>()
-            .Bind().To<Comments>()
-            .Bind().To<TypeSyntaxFilter>()
-            .Bind().To<ComponentsBuilder>();
+        .PerBlock<SourceBuilder, SyntaxInfo, NameService, ExtensionsFactory, MethodsFactory, MethodWriter, DataContainerFactory, CommentsGenerator,
+            Information, Comments, TypeSyntaxFilter, ComponentsBuilder>()
+        .PerBlock<MethodWithFactory, MethodAddRemoveFactory>(Unique);
 }
