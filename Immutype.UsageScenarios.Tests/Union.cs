@@ -1,3 +1,11 @@
+// The scenario files keep their own sub-namespace and the documented Immutype.Target form.
+// ReSharper disable CheckNamespace
+// ReSharper disable RedundantNameQualifier
+// ReSharper disable DefaultStructEqualityIsUsed.Global
+// The type parameters are called it and value to exercise their collision with the generated parameter names.
+// ReSharper disable InconsistentNaming
+// The inspection does not model C# 15 unions: `original is null` is true for the default union value, as the test proves.
+// ReSharper disable ConditionIsAlwaysTrueOrFalse
 namespace Immutype.UsageScenarios.Tests.Unions
 {
     using System.Collections.Generic;

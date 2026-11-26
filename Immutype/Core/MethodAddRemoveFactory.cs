@@ -23,11 +23,11 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
         WriteOverloads(context.Parameter.ToString(), items, context.ArgumentGuardType);
         return;
 
-        void WriteOverloads(string argument, string items, string? guardType)
+        void WriteOverloads(string argument, string newItems, string? guardType)
         {
             var name = context.Name;
-            var concatenated = $"global::System.Linq.Enumerable.Concat({currentItems}, {items})";
-            var except = $"global::System.Linq.Enumerable.Except({currentItems}, {items})";
+            var concatenated = $"global::System.Linq.Enumerable.Concat({currentItems}, {newItems})";
+            var except = $"global::System.Linq.Enumerable.Except({currentItems}, {newItems})";
             writer.Write(context, $"Add{name}", $"Add <c>{name}</c>.",
                 context.CreateCopy(collection.Materialize(concatenated)), argument,
                 $"<c>{name}</c> to be added to the copy of the instance.", guardType);

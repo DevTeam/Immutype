@@ -1,16 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.Hosting;
 
+// The documentation target lives in the Build project directory but shares the BuildDocumentation
+// namespace with the Razor template, which is where the generated page looks for the model.
+// ReSharper disable CheckNamespace
 namespace BuildDocumentation;
 
 internal static class ReadmeTarget
