@@ -16,12 +16,21 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
     {
         // ReSharper disable once UseDeconstruction
         var extensions = context.Extensions;
+        var options = extensions.Spec.Options;
         var code = extensions.Code;
         code.AppendLine();
         commentsGenerator.Write(code, extensions.Spec, title, context.Parameter, argumentComment);
-        const int inlining = (int)MethodImplOptions.AggressiveInlining;
-        code.AppendLine($"[global::System.Runtime.CompilerServices.MethodImplAttribute((global::System.Runtime.CompilerServices.MethodImplOptions){inlining})]");
-        code.AppendLine("[global::System.Diagnostics.Contracts.PureAttribute]");
+        if (options.Inline)
+        {
+            const int inlining = (int)MethodImplOptions.AggressiveInlining;
+            code.AppendLine($"[global::System.Runtime.CompilerServices.MethodImplAttribute((global::System.Runtime.CompilerServices.MethodImplOptions){inlining})]");
+        }
+
+        if (options.Pure)
+        {
+            code.AppendLine("[global::System.Diagnostics.Contracts.PureAttribute]");
+        }
+
         var arguments = argument == null ? extensions.Receiver : $"{extensions.Receiver}, {argument}";
         code.AppendLine($"public static {extensions.Spec.FullTargetType} {name}{extensions.TypeParameters}({arguments})");
         foreach (var constraint in extensions.Spec.Constraints)
@@ -36,7 +45,7 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
                 WriteGuard(code, "it", extensions.Spec.FullTargetType);
             }
 
-            if (argumentGuardType != null)
+            if (argumentGuardType != null && options.NullGuard)
             {
                 WriteGuard(code, context.ArgumentName, argumentGuardType);
             }

@@ -8,9 +8,13 @@ internal interface ISyntaxInfo
 
     bool HasTargetAttribute(MemberDeclarationSyntax member);
 
+    bool HasIgnoreAttribute(ParameterSyntax parameter);
+
     bool IsAccessible(IEnumerable<SyntaxToken> modifiers);
 
     string GetMemberName(IReadOnlyList<TypeDeclarationSyntax> parts, SyntaxToken parameter);
 
     bool NeedsNullGuard(Compilation compilation, TypeSyntax type);
+
+    TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts);
 }

@@ -101,7 +101,8 @@ internal sealed class TypeSpecFactory(
             receiverName,
             new EquatableArray<ParameterSpec>(BuildParameters().ToArray()),
             isUnion ? GetAvailableParameterName("value") : null,
-            new EquatableArray<string>(unionCases?.Parameters.Select(casesParameter => casesParameter.Type?.ToString() ?? string.Empty).ToArray() ?? Array.Empty<string>()));
+            new EquatableArray<string>(unionCases?.Parameters.Select(casesParameter => casesParameter.Type?.ToString() ?? string.Empty).ToArray() ?? Array.Empty<string>()),
+            syntaxInfo.GetOptions(parts));
 
         return new TypeSpecResult(spec, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
 
@@ -121,8 +122,9 @@ internal sealed class TypeSpecFactory(
                 }
 
                 var parameterName = parameter.Identifier.ValueText;
+                var isIgnored = syntaxInfo.HasIgnoreAttribute(parameter);
                 var memberName = syntaxInfo.GetMemberName(parts, parameter.Identifier);
-                if (memberName == parameter.Identifier.Text && !HasMember(parts, parameterName))
+                if (!isIgnored && memberName == parameter.Identifier.Text && !HasMember(parts, parameterName))
                 {
                     diagnostics.Add(new DiagnosticInfo(
                         Diagnostics.ParameterWithoutMemberId,
@@ -140,7 +142,8 @@ internal sealed class TypeSpecFactory(
                     type is NullableTypeSyntax,
                     string.Join(" ", parameter.AttributeLists),
                     new EquatableArray<string>(GetComments(parameter).ToArray()),
-                    docComments.TryGetValue(parameterName, out var docComment) ? docComment : null));
+                    docComments.TryGetValue(parameterName, out var docComment) ? docComment : null,
+                    isIgnored));
             }
 
             return result.ToArray();

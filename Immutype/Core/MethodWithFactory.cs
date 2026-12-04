@@ -6,8 +6,10 @@ internal sealed class MethodWithFactory(IMethodWriter writer) : IMethodFactory
     {
         var parameter = context.Parameter;
         var collection = context.Collection;
+        var options = context.Extensions.Spec.Options;
         var name = context.Name;
-        var withMethod = $"With{name}";
+        var prefix = options.Prefix;
+        var withMethod = $"{prefix}{name}";
         var title = $"Set <c>{name}</c>.";
         var argumentComment = $"<c>{name}</c> to be changed in the copy of the instance.";
 
@@ -33,11 +35,15 @@ internal sealed class MethodWithFactory(IMethodWriter writer) : IMethodFactory
 
             writer.Write(context, withMethod, title, context.CreateCopy(value),
                 declaration, argumentComment, paramsType);
-            writer.Write(context, $"Clear{name}", $"Clear <c>{name}</c>.",
-                $"it.{withMethod}{context.Extensions.TypeParameters}()", guardReceiver: false);
+
+            if (options.Clear)
+            {
+                writer.Write(context, $"Clear{name}", $"Clear <c>{name}</c>.",
+                    $"it.{withMethod}{context.Extensions.TypeParameters}()", guardReceiver: false);
+            }
         }
 
-        if (parameter.Default is { } defaultValue)
+        if (parameter.Default is { } defaultValue && options.Defaults)
         {
             writer.Write(context, $"WithDefault{name}", $"Set a default for <c>{name}</c>.",
                 context.CreateCopy(defaultValue));

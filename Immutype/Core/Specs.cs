@@ -14,9 +14,10 @@ internal sealed record ParameterSpec(
     bool IsNullable,
     string Attributes,
     EquatableArray<string> Comments,
-    string? DocComment);
+    string? DocComment,
+    bool IsIgnored);
 
-// The model of a type marked by the Immutype.Target attribute.
+// The model of the type marked by the Immutype.Target attribute.
 // It is built by the transform of the incremental pipeline and has to stay equatable.
 internal sealed record TypeSpec(
     string HintName,
@@ -34,7 +35,8 @@ internal sealed record TypeSpec(
     string ReceiverName,
     EquatableArray<ParameterSpec> Parameters,
     string? UnionValueName,
-    EquatableArray<string> UnionCases)
+    EquatableArray<string> UnionCases,
+    TargetOptions Options)
 {
     public string TypeParametersList => TypeParameters.Count == 0 ? string.Empty : $"<{string.Join(", ", TypeParameters.Values)}>";
 

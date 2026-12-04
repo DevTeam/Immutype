@@ -13,7 +13,7 @@ internal sealed class MethodsFactory(
             spec.ExtensionClassName,
             spec.TypeParametersList,
             $"{spec.ReceiverModifier} {spec.FullTargetType} {spec.ReceiverName}",
-            spec.GuardReceiver,
+            spec.GuardReceiver && spec.Options.NullGuard,
             isUnion
                 ? [$"{spec.ReceiverName}.Value"]
                 : [.. spec.Parameters.Values.Select(parameter => parameter.Member)]);
@@ -32,7 +32,8 @@ internal sealed class MethodsFactory(
                     false,
                     string.Empty,
                     EquatableArray<string>.Empty,
-                    null);
+                    null,
+                    false);
 
                 var method = new MethodContext(extensions, parameter, 0, "Value", null, null, true);
                 foreach (var factory in methodFactories)
@@ -47,6 +48,11 @@ internal sealed class MethodsFactory(
         for (var index = 0; index < spec.Parameters.Count; index++)
         {
             var parameter = spec.Parameters[index];
+            if (parameter.IsIgnored)
+            {
+                continue;
+            }
+
             var method = new MethodContext(
                 extensions,
                 parameter,

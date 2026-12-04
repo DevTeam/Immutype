@@ -21,6 +21,12 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
             .Any(name => name.ToString() is "Target" or "TargetAttribute");
 
+    public bool HasIgnoreAttribute(ParameterSyntax parameter) =>
+        parameter.AttributeLists
+            .SelectMany(list => list.Attributes)
+            .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
+            .Any(name => name.ToString() is "Ignore" or "IgnoreAttribute");
+
     public bool IsAccessible(IEnumerable<SyntaxToken> modifiers) =>
         !modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword)
             || modifier.IsKind(SyntaxKind.PrivateKeyword)
@@ -56,6 +62,55 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             _ => type.ToString() is "string" or "object"
                 || compilation.GetTypeByMetadataName(type.ToString())?.IsReferenceType == true
         };
+
+    public TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts)
+    {
+        var attributes =
+            from part in parts
+            from list in part.AttributeLists
+            from attribute in list.Attributes
+            let name = attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name
+            where name.ToString() is "Target" or "TargetAttribute"
+            select attribute;
+
+        var options = TargetOptions.Default;
+        foreach (var attribute in attributes)
+        {
+            if (attribute.ArgumentList?.Arguments is not { Count: > 0 } arguments)
+            {
+                continue;
+            }
+
+            foreach (var argument in arguments)
+            {
+                var name = argument.NameEquals?.Name.Identifier.ValueText;
+                if (name == null)
+                {
+                    continue;
+                }
+
+                var value = GetValue(argument.Expression);
+                options = name switch
+                {
+                    "Collections" => options with { Collections = value },
+                    "Defaults" => options with { Defaults = value },
+                    "Clear" => options with { Clear = value },
+                    "Pure" => options with { Pure = value },
+                    "Inline" => options with { Inline = value },
+                    "NullGuard" => options with { NullGuard = value },
+                    "Prefix" => options with { Prefix = argument.Expression is LiteralExpressionSyntax literal ? literal.Token.ValueText : options.Prefix },
+                    _ => options
+                };
+            }
+        }
+
+        return options;
+    }
+
+    private static bool GetValue(ExpressionSyntax expression) =>
+        expression is LiteralExpressionSyntax literal && literal.Token.Value is bool value
+            ? value
+            : true;
 
     private static bool Matches(SyntaxToken member, SyntaxToken parameter) =>
         member.ValueText.Equals(parameter.ValueText, StringComparison.CurrentCultureIgnoreCase);

@@ -4,7 +4,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
 {
     public void Build(MethodContext context)
     {
-        if (context.Collection is not { } collection)
+        if (context.Collection is not { } collection || !context.Extensions.Spec.Options.Collections)
         {
             return;
         }
