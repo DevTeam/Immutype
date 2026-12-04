@@ -1,4 +1,4 @@
-﻿#if !ROSLYN38
+#if !ROSLYN38
 namespace Immutype
 {
     using Core;
@@ -14,42 +14,45 @@ namespace Immutype
             {
                 Debugger.Launch();
             }*/
-            
+
             var root = Composition.Root;
-            context.RegisterSourceOutput(context.AnalyzerConfigOptionsProvider, (ctx, options) =>
+            var isApiEnabled = context.AnalyzerConfigOptionsProvider.Select((options, _) =>
+                !options.GlobalOptions.TryGetValue("build_property.ImmutypeAPI", out var valueStr)
+                || !bool.TryParse(valueStr, out var value)
+                || value);
+
+            context.RegisterSourceOutput(isApiEnabled, (ctx, enabled) =>
             {
-                if (options.GlobalOptions.TryGetValue("build_property.ImmutypeAPI", out var valueStr)
-                    && bool.TryParse(valueStr, out var value)
-                    && !value)
+                if (!enabled)
                 {
                     return;
                 }
-                
+
                 foreach (var source in root.ComponentsBuilder.Build(ctx.CancellationToken))
                 {
                     ctx.AddSource(source.HintName, source.Code);
                 }
             });
 
-            var changes = context.SyntaxProvider.CreateSyntaxProvider(
+            // The transform produces the equatable model of a target type, so the generator
+            // reruns only for the types that changed instead of the whole compilation.
+            var types = context.SyntaxProvider.CreateSyntaxProvider(
                     (node, _) => node is TypeDeclarationSyntax typeDeclarationSyntax && root.SyntaxFilter.IsAccepted(typeDeclarationSyntax),
-                    (syntaxContext, _) => (TypeDeclarationSyntax)syntaxContext.Node)
-                .Combine(context.ParseOptionsProvider)
-                .Combine(context.CompilationProvider)
-                .Collect();
+                    (syntaxContext, _) => root.TypeSpecFactory.Create((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel.Compilation))
+                .Where(spec => spec is not null)
+                .Select((spec, _) => spec!);
 
-            // ReSharper disable once VariableHidesOuterVariable
-            context.RegisterSourceOutput(changes, (ctx, changes) =>
+            var sources = types.Combine(isApiEnabled).Select((pair, _) => (pair.Left, pair.Right));
+            context.RegisterSourceOutput(sources, (ctx, pair) =>
             {
-                // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-                // ReSharper disable once UseDeconstruction
-                foreach (var change in changes)
+                if (!pair.Right)
                 {
-                    var generationContext = new GenerationContext<TypeDeclarationSyntax>(change.Left.Right, change.Right, change.Left.Left, ctx.CancellationToken, ImmutableDictionary<string, string>.Empty);
-                    foreach (var source in root.SourceBuilder.Build(generationContext))
-                    {
-                        ctx.AddSource(source.HintName, source.Code);
-                    }
+                    return;
+                }
+
+                foreach (var source in root.SourceBuilder.Build([pair.Left]))
+                {
+                    ctx.AddSource(source.HintName, source.Code);
                 }
             });
         }

@@ -13,8 +13,9 @@ internal partial class Composition
         .Root<(
             ISourceBuilder SourceBuilder,
             IComponentsBuilder ComponentsBuilder,
-            ITypeSyntaxFilter SyntaxFilter)>(nameof(Root))
+            ITypeSyntaxFilter SyntaxFilter,
+            ITypeSpecFactory TypeSpecFactory)>(nameof(Root))
         .PerBlock<SourceBuilder, SyntaxInfo, NameService, ExtensionsFactory, MethodsFactory, MethodWriter, DataContainerFactory, CommentsGenerator,
-            Information, Comments, TypeSyntaxFilter, ComponentsBuilder>()
+            Information, Comments, TypeSyntaxFilter, ComponentsBuilder, TypeSpecFactory>()
         .PerBlock<MethodWithFactory, MethodAddRemoveFactory>(Unique);
 }

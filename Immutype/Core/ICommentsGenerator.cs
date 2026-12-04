@@ -4,8 +4,8 @@ internal interface ICommentsGenerator
 {
     void Write(
         LineBuilder code,
-        GenerationContext<TypeDeclarationSyntax> context,
+        TypeSpec spec,
         string title,
-        ParameterSyntax parameter,
+        ParameterSpec parameter,
         string? targetComment);
 }

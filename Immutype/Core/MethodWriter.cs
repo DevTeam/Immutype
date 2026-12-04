@@ -18,13 +18,13 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
         var extensions = context.Extensions;
         var code = extensions.Code;
         code.AppendLine();
-        commentsGenerator.Write(code, extensions.Generation, title, context.Parameter, argumentComment);
+        commentsGenerator.Write(code, extensions.Spec, title, context.Parameter, argumentComment);
         const int inlining = (int)MethodImplOptions.AggressiveInlining;
         code.AppendLine($"[global::System.Runtime.CompilerServices.MethodImplAttribute((global::System.Runtime.CompilerServices.MethodImplOptions){inlining})]");
         code.AppendLine("[global::System.Diagnostics.Contracts.PureAttribute]");
         var arguments = argument == null ? extensions.Receiver : $"{extensions.Receiver}, {argument}";
-        code.AppendLine($"public static {extensions.TargetType} {name}{extensions.TypeParameters}({arguments})");
-        foreach (var constraint in extensions.Generation.Syntax.ConstraintClauses)
+        code.AppendLine($"public static {extensions.Spec.FullTargetType} {name}{extensions.TypeParameters}({arguments})");
+        foreach (var constraint in extensions.Spec.Constraints)
         {
             code.AppendLine($"    {constraint}");
         }
@@ -33,7 +33,7 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
         {
             if (guardReceiver && extensions.GuardReceiver)
             {
-                WriteGuard(code, "it", extensions.TargetType);
+                WriteGuard(code, "it", extensions.Spec.FullTargetType);
             }
 
             if (argumentGuardType != null)

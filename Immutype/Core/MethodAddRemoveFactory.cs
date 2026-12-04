@@ -9,7 +9,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
             return;
         }
 
-        var isNullable = context.Parameter.Type is NullableTypeSyntax;
+        var isNullable = context.Parameter.IsNullable;
         var currentItems = collection.OrEmpty(context.MemberAccess, isNullable);
         var paramsType = collection.ParamsType;
         WriteOverloads($"params {paramsType} {context.ArgumentName}", context.ArgumentName, paramsType);
@@ -20,7 +20,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
         }
 
         var items = isNullable ? collection.OrEmpty(context.ArgumentName, true) : context.ArgumentName;
-        WriteOverloads(context.Parameter.ToString(), items, context.ArgumentGuardType);
+        WriteOverloads($"{context.ParameterType} {context.ArgumentName}", items, context.ArgumentGuardType);
         return;
 
         void WriteOverloads(string argument, string newItems, string? guardType)

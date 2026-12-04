@@ -11,17 +11,20 @@ internal sealed class MethodWithFactory(IMethodWriter writer) : IMethodFactory
         var title = $"Set <c>{name}</c>.";
         var argumentComment = $"<c>{name}</c> to be changed in the copy of the instance.";
 
-        if (collection == null || collection is { IsArray: false } && parameter.Type is not NullableTypeSyntax)
+        if (collection == null || collection is { IsArray: false } && !parameter.IsNullable)
         {
+            var declaration = parameter.Attributes.Length == 0
+                ? $"{parameter.Type} {context.ArgumentName}"
+                : $"{parameter.Attributes} {parameter.Type} {context.ArgumentName}";
             writer.Write(context, withMethod, title, context.CreateCopy(context.ArgumentName),
-                parameter.WithDefault(null).ToString(), argumentComment, context.ArgumentGuardType);
+                declaration, argumentComment, context.ArgumentGuardType);
         }
 
         if (collection != null)
         {
             var paramsType = collection.ParamsType;
             var value = collection.IsArray ? context.ArgumentName : collection.Materialize(context.ArgumentName);
-            var attributes = string.Join(" ", parameter.AttributeLists);
+            var attributes = parameter.Attributes;
             var declaration = $"params {paramsType} {context.ArgumentName}";
             if (attributes.Length > 0)
             {
@@ -37,7 +40,7 @@ internal sealed class MethodWithFactory(IMethodWriter writer) : IMethodFactory
         if (parameter.Default is { } defaultValue)
         {
             writer.Write(context, $"WithDefault{name}", $"Set a default for <c>{name}</c>.",
-                context.CreateCopy(defaultValue.Value.ToString()));
+                context.CreateCopy(defaultValue));
         }
     }
 }

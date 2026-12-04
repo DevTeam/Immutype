@@ -2,68 +2,63 @@ namespace Immutype.Core;
 
 internal sealed class MethodsFactory(
     IReadOnlyCollection<IMethodFactory> methodFactories,
-    ISyntaxInfo syntaxInfo,
-    INameService nameService,
-    IDataContainerFactory dataContainerFactory) : IMethodsFactory
+    INameService nameService) : IMethodsFactory
 {
-    public void Build(LineBuilder code, GenerationContext<TypeDeclarationSyntax> context, string targetType, IReadOnlyList<ParameterSyntax> parameters)
+    public void Build(LineBuilder code, TypeSpec spec)
     {
-        var typeParameters = context.Syntax.TypeParameterList is { } list
-            ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.Text))}>"
-            : "";
-        var modifier = context.Options is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp7_2 }
-            && context.Syntax.Modifiers.Any(token => token.IsKind(SyntaxKind.ReadOnlyKeyword))
-            ? "this in"
-            : "this";
-        var target = targetType + typeParameters;
-        var isUnion = syntaxInfo.GetUnionCases(context.Syntax) != null;
-        var receiverName = isUnion ? GetAvailableParameterName("it") : "it";
-        var valueName = isUnion ? GetAvailableParameterName("value") : null;
+        var isUnion = spec.UnionValueName != null;
         var extensions = new ExtensionMethods(
-            code, context, target, typeParameters, $"{modifier} {target} {receiverName}", !isUnion && !syntaxInfo.IsValueType(context.Syntax),
+            code,
+            spec,
+            spec.ExtensionClassName,
+            spec.TypeParametersList,
+            $"{spec.ReceiverModifier} {spec.FullTargetType} {spec.ReceiverName}",
+            spec.GuardReceiver,
             isUnion
-                ? [$"{receiverName}.Value"]
-                : [.. parameters.Select(parameter => $"it.{syntaxInfo.GetMemberName(context.Syntax, parameter.Identifier)}")]);
+                ? [$"{spec.ReceiverName}.Value"]
+                : [.. spec.Parameters.Values.Select(parameter => parameter.Member)]);
 
-        for (var index = 0; index < parameters.Count; index++)
+        if (isUnion)
         {
-            context.CancellationToken.ThrowIfCancellationRequested();
-            var parameter = parameters[index];
-            if (parameter.Type is not { } type)
+            foreach (var unionCase in spec.UnionCases)
             {
-                continue;
+                var parameter = new ParameterSpec(
+                    spec.UnionValueName!,
+                    unionCase,
+                    null,
+                    $"{spec.ReceiverName}.Value",
+                    null,
+                    null,
+                    false,
+                    string.Empty,
+                    EquatableArray<string>.Empty,
+                    null);
+
+                var method = new MethodContext(extensions, parameter, 0, "Value", null, null, true);
+                foreach (var factory in methodFactories)
+                {
+                    factory.Build(method);
+                }
             }
 
-            var method = valueName != null
-                ? new MethodContext(
-                    extensions,
-                    SyntaxFactory.Parameter(SyntaxFactory.Identifier(valueName)).WithType(type.WithoutTrivia()).NormalizeWhitespace(),
-                    0,
-                    "Value",
-                    null,
-                    null)
-                : new MethodContext(
-                    extensions,
-                    parameter,
-                    index,
-                    nameService.ConvertToName(parameter.Identifier.ValueText),
-                    dataContainerFactory.GetCollection(type),
-                    syntaxInfo.NeedsNullGuard(context.Compilation, type) ? type.ToString() : null);
+            return;
+        }
+
+        for (var index = 0; index < spec.Parameters.Count; index++)
+        {
+            var parameter = spec.Parameters[index];
+            var method = new MethodContext(
+                extensions,
+                parameter,
+                index,
+                nameService.ConvertToName(parameter.Name),
+                parameter.Collection,
+                parameter.GuardType);
 
             foreach (var factory in methodFactories)
             {
                 factory.Build(method);
             }
-        }
-
-        string GetAvailableParameterName(string name)
-        {
-            while (context.Syntax.TypeParameterList?.Parameters.Any(parameter => parameter.Identifier.ValueText == name) == true)
-            {
-                name += "_";
-            }
-
-            return name;
         }
     }
 }
