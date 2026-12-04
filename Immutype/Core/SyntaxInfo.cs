@@ -26,9 +26,9 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             || modifier.IsKind(SyntaxKind.PrivateKeyword)
             || modifier.IsKind(SyntaxKind.ProtectedKeyword));
 
-    public string GetMemberName(TypeDeclarationSyntax owner, SyntaxToken parameter)
+    public string GetMemberName(IReadOnlyList<TypeDeclarationSyntax> parts, SyntaxToken parameter)
     {
-        foreach (var member in owner.Members.Where(member => IsAccessible(member.Modifiers)))
+        foreach (var member in parts.SelectMany(part => part.Members).Where(member => IsAccessible(member.Modifiers)))
         {
             switch (member)
             {
