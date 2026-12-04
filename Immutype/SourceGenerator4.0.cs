@@ -36,13 +36,13 @@ namespace Immutype
 
             // The transform produces the equatable model of a target type, so the generator
             // reruns only for the types that changed instead of the whole compilation.
-            var types = context.SyntaxProvider.CreateSyntaxProvider(
+            var results = context.SyntaxProvider.CreateSyntaxProvider(
                     (node, _) => node is TypeDeclarationSyntax typeDeclarationSyntax && root.SyntaxFilter.IsAccepted(typeDeclarationSyntax),
-                    (syntaxContext, _) => root.TypeSpecFactory.Create((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel.Compilation))
-                .Where(spec => spec is not null)
-                .Select((spec, _) => spec!);
+                    (syntaxContext, _) => Transform((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel.Compilation))
+                .Where(result => result is not null)
+                .Select((result, _) => result!);
 
-            var sources = types.Combine(isApiEnabled).Select((pair, _) => (pair.Left, pair.Right));
+            var sources = results.Combine(isApiEnabled).Select((pair, _) => (pair.Left, pair.Right));
             context.RegisterSourceOutput(sources, (ctx, pair) =>
             {
                 if (!pair.Right)
@@ -50,11 +50,26 @@ namespace Immutype
                     return;
                 }
 
-                foreach (var source in root.SourceBuilder.Build([pair.Left]))
+                foreach (var diagnostic in pair.Left.Diagnostics)
                 {
-                    ctx.AddSource(source.HintName, source.Code);
+                    ctx.ReportDiagnostic(diagnostic.ToDiagnostic());
+                }
+
+                if (pair.Left.Spec is { } spec)
+                {
+                    foreach (var source in root.SourceBuilder.Build([spec]))
+                    {
+                        ctx.AddSource(source.HintName, source.Code);
+                    }
                 }
             });
+        }
+
+        private static TypeSpecResult? Transform(TypeDeclarationSyntax syntax, Compilation compilation)
+        {
+            var root = Composition.Root;
+            return TypeSpecFactory.CheckAccepted(syntax, root.SyntaxInfo)
+                   ?? root.TypeSpecFactory.Create(syntax, compilation);
         }
     }
 }

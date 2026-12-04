@@ -12,12 +12,13 @@ internal sealed class TypeSpecFactory(
     IComments comments,
     IDataContainerFactory dataContainerFactory) : ITypeSpecFactory
 {
-    public TypeSpec? Create(TypeDeclarationSyntax syntax, Compilation compilation)
+    public TypeSpecResult Create(TypeDeclarationSyntax syntax, Compilation compilation)
     {
         // All parts of a partial type take part in the search, so the target attribute,
         // the positional parameters and the members may live in different files.
         var parts = GetParts(syntax, compilation, syntaxInfo);
         var main = parts[0];
+        var diagnostics = new List<DiagnosticInfo>();
 
         IReadOnlyList<ParameterSyntax>? parameters = null;
         foreach (var part in parts)
@@ -43,7 +44,16 @@ internal sealed class TypeSpecFactory(
 
         if (parameters == null && unionCases == null)
         {
-            return null;
+            // A type without any state, like an empty record, has nothing to copy, so nothing is reported.
+            if (!parts.Any(part => part.Members.Count > 0))
+            {
+                return TypeSpecResult.Empty;
+            }
+
+            return TypeSpecResult.FromDiagnostic(
+                Diagnostics.NoParametersId,
+                $"The extension methods are not generated for the type '{main.Identifier.Text}' because it has no accessible constructor with parameters; mark a constructor with the Immutype.Target attribute to choose it",
+                main);
         }
 
         var namespaces = main.Ancestors().OfType<NamespaceType>().Reverse().ToArray();
@@ -75,7 +85,7 @@ internal sealed class TypeSpecFactory(
             ? GetUsings(root.Externs, root.Usings)
             : EquatableArray<string>.Empty;
 
-        return new TypeSpec(
+        var spec = new TypeSpec(
             $"{qualifiedName}`{typeParameters.Length}.g",
             target,
             accessibility,
@@ -93,6 +103,8 @@ internal sealed class TypeSpecFactory(
             isUnion ? GetAvailableParameterName("value") : null,
             new EquatableArray<string>(unionCases?.Parameters.Select(casesParameter => casesParameter.Type?.ToString() ?? string.Empty).ToArray() ?? Array.Empty<string>()));
 
+        return new TypeSpecResult(spec, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
+
         ParameterSpec[] BuildParameters()
         {
             if (unionCases != null)
@@ -109,11 +121,20 @@ internal sealed class TypeSpecFactory(
                 }
 
                 var parameterName = parameter.Identifier.ValueText;
+                var memberName = syntaxInfo.GetMemberName(parts, parameter.Identifier);
+                if (memberName == parameter.Identifier.Text && !HasMember(parts, parameterName))
+                {
+                    diagnostics.Add(new DiagnosticInfo(
+                        Diagnostics.ParameterWithoutMemberId,
+                        $"The parameter '{parameterName}' of the type '{name}' has no property or field with the same name, so the extension method reads the value from the parameter itself",
+                        LocationInfo.Create(parameter)));
+                }
+
                 result.Add(new ParameterSpec(
                     parameter.Identifier.Text,
                     type.ToString(),
                     parameter.Default?.Value.ToString(),
-                    $"it.{syntaxInfo.GetMemberName(parts, parameter.Identifier)}",
+                    $"it.{memberName}",
                     syntaxInfo.NeedsNullGuard(compilation, type) ? type.ToString() : null,
                     dataContainerFactory.GetCollection(type),
                     type is NullableTypeSyntax,
@@ -135,6 +156,43 @@ internal sealed class TypeSpecFactory(
             return parameterName;
         }
     }
+
+    // The filter drops a nested type before the transform runs, so the diagnostic is reported here.
+    public static TypeSpecResult? CheckAccepted(TypeDeclarationSyntax syntax, ISyntaxInfo syntaxInfo)
+    {
+        if (syntax.Ancestors().OfType<TypeDeclarationSyntax>().Any())
+        {
+            return TypeSpecResult.FromDiagnostic(
+                Diagnostics.NestedTypeIgnoredId,
+                $"The extension methods are not generated for the nested type '{syntax.Identifier.Text}' because only top-level types are supported",
+                syntax);
+        }
+
+        if (!syntaxInfo.IsAccessible(syntax.Modifiers))
+        {
+            return TypeSpecResult.FromDiagnostic(
+                Diagnostics.InaccessibleTypeIgnoredId,
+                $"The extension methods are not generated for the type '{syntax.Identifier.Text}' because it is static, private or protected",
+                syntax);
+        }
+
+        return null;
+    }
+
+    private static bool HasMember(IReadOnlyList<TypeDeclarationSyntax> parts, string name) =>
+        parts
+            .SelectMany(part => part.Members)
+            .Select(member => member switch
+            {
+                PropertyDeclarationSyntax property => property.Identifier.ValueText,
+                FieldDeclarationSyntax field => field.Declaration.Variables.FirstOrDefault()?.Identifier.ValueText,
+                _ => null
+            })
+            .Any(memberName => string.Equals(memberName, name, StringComparison.OrdinalIgnoreCase))
+        // A positional record parameter becomes a property that is not written in the declaration.
+        || parts
+            .Any(part => part is RecordDeclarationSyntax { ParameterList: { } recordParameters }
+                && recordParameters.Parameters.Any(parameter => string.Equals(parameter.Identifier.ValueText, name, StringComparison.OrdinalIgnoreCase)));
 
     private ImmutableDictionary<string, string> GetDocComments(IReadOnlyList<TypeDeclarationSyntax> parts)
     {

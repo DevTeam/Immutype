@@ -40,7 +40,15 @@ namespace Immutype
                         continue;
                     }
 
-                    if (root.TypeSpecFactory.Create(typeDeclarationSyntax, semanticModel.Compilation) is { } spec)
+                    var result = TypeSpecFactory.CheckAccepted(typeDeclarationSyntax, root.SyntaxInfo)
+                                 ?? root.TypeSpecFactory.Create(typeDeclarationSyntax, semanticModel.Compilation);
+
+                    foreach (var diagnostic in result.Diagnostics)
+                    {
+                        context.ReportDiagnostic(diagnostic.ToDiagnostic());
+                    }
+
+                    if (result.Spec is { } spec)
                     {
                         specs.Add(spec);
                     }
