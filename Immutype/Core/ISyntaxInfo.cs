@@ -12,7 +12,7 @@ internal interface ISyntaxInfo
 
     bool IsAccessible(IEnumerable<SyntaxToken> modifiers);
 
-    string GetMemberName(IReadOnlyList<TypeDeclarationSyntax> parts, SyntaxToken parameter);
+    string GetMemberName(IReadOnlyList<TypeDeclarationSyntax> parts, SyntaxToken parameter, Compilation compilation);
 
     bool NeedsNullGuard(Compilation compilation, TypeSyntax type);
 

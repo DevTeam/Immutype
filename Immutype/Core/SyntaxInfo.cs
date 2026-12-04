@@ -32,8 +32,22 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             || modifier.IsKind(SyntaxKind.PrivateKeyword)
             || modifier.IsKind(SyntaxKind.ProtectedKeyword));
 
-    public string GetMemberName(IReadOnlyList<TypeDeclarationSyntax> parts, SyntaxToken parameter)
+    public string GetMemberName(IReadOnlyList<TypeDeclarationSyntax> parts, SyntaxToken parameter, Compilation compilation)
     {
+        // The symbol finds a member declared in any part, including the implicit property of a
+        // positional record parameter, and its name has the exact casing of the declaration.
+        if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is INamedTypeSymbol symbol)
+        {
+            var member = symbol.GetMembers()
+                .FirstOrDefault(member => member is IPropertySymbol or IFieldSymbol
+                    && member.Name.Equals(parameter.ValueText, StringComparison.CurrentCultureIgnoreCase));
+
+            if (member != null)
+            {
+                return member.Name;
+            }
+        }
+
         foreach (var member in parts.SelectMany(part => part.Members).Where(member => IsAccessible(member.Modifiers)))
         {
             switch (member)

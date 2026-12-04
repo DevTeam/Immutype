@@ -123,7 +123,7 @@ internal sealed class TypeSpecFactory(
 
                 var parameterName = parameter.Identifier.ValueText;
                 var isIgnored = syntaxInfo.HasIgnoreAttribute(parameter);
-                var memberName = syntaxInfo.GetMemberName(parts, parameter.Identifier);
+                var memberName = syntaxInfo.GetMemberName(parts, parameter.Identifier, compilation);
                 if (!isIgnored && memberName == parameter.Identifier.Text && !HasMember(parts, parameterName))
                 {
                     diagnostics.Add(new DiagnosticInfo(
@@ -132,13 +132,14 @@ internal sealed class TypeSpecFactory(
                         LocationInfo.Create(parameter)));
                 }
 
+                var typeSymbol = compilation.GetSemanticModel(type.SyntaxTree).GetTypeInfo(type).Type;
                 result.Add(new ParameterSpec(
                     parameter.Identifier.Text,
                     type.ToString(),
                     parameter.Default?.Value.ToString(),
                     $"it.{memberName}",
                     syntaxInfo.NeedsNullGuard(compilation, type) ? type.ToString() : null,
-                    dataContainerFactory.GetCollection(type),
+                    dataContainerFactory.GetCollection(type, typeSymbol),
                     type is NullableTypeSyntax,
                     string.Join(" ", parameter.AttributeLists),
                     new EquatableArray<string>(GetComments(parameter).ToArray()),
