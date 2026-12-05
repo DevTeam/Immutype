@@ -88,6 +88,29 @@ For a dictionary parameter the generated methods work with key/value pairs, so a
 
 These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
 
+## Options
+
+The `[Immutype.Target]` attribute changes what is generated. Every property keeps the default behaviour when it is not set:
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `Collections` | `true` | Generates the `Add`, `Remove`, `RemoveAll`, `Insert` and `Replace` methods for collections |
+| `Clear` | `true` | Generates the `Clear` and `WithDefault` methods |
+| `Defaults` | `true` | Generates the `WithDefault` methods for parameters that have a default value |
+| `Prefix` | `"With"` | The prefix of the setter methods, for example `[Target(Prefix = "Set")]` gives `SetName` |
+| `Pure` | `true` | Marks the generated methods with `[Pure]`; set to `false` when a member getter has side effects |
+| `Inline` | `true` | Adds `MethodImplOptions.AggressiveInlining` to the generated methods |
+| `NullGuard` | `true` | Throws `ArgumentNullException` for a null receiver and null reference arguments |
+
+A constructor parameter marked with `[Immutype.Ignore]` keeps its value and gets no generated method.
+
+```csharp
+[Immutype.Target(Prefix = "Set")]
+public record Person(string Name, [Immutype.Ignore] string Cache);
+
+person.SetName("Bob");
+```
+
 ## Diagnostics
 
 When nothing is generated, the generator explains why with a warning. The most common cases come with a code fix:
