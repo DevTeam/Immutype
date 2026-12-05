@@ -79,6 +79,15 @@ Immutype supports nullable reference and value types. It generates collection op
 - ```ImmutableStack<T>```
 - ```IImmutableStack<T>```
 
+For a dictionary parameter the generated methods work with key/value pairs, so a caller writes `AddItems(("math", 5))` instead of building a whole dictionary. A pair with an existing key replaces its value.
+
+- ```Foo WithItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to replace all pairs
+- ```Foo AddItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to add pairs
+- ```Foo RemoveItemsKeys(this Foo it, params TKey[] items)``` - to remove pairs by their keys
+- ```Foo ClearItems(this Foo it)``` - to clear all pairs
+
+These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
+
 ## Compatibility
 
 ### Using the NuGet package

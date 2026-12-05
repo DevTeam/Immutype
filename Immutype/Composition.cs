@@ -18,5 +18,5 @@ internal partial class Composition
             ISyntaxInfo SyntaxInfo)>(nameof(Root))
         .PerBlock<SourceBuilder, SyntaxInfo, NameService, ExtensionsFactory, MethodsFactory, MethodWriter, DataContainerFactory, CommentsGenerator,
             Information, Comments, TypeSyntaxFilter, ComponentsBuilder, TypeSpecFactory>()
-        .PerBlock<MethodWithFactory, MethodAddRemoveFactory>(Unique);
+        .PerBlock<MethodWithFactory, MethodAddRemoveFactory, MethodDictionaryFactory>(Unique);
 }

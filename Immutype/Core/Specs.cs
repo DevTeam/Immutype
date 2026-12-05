@@ -17,6 +17,8 @@ internal sealed record ParameterSpec(
     string? DocComment,
     bool IsIgnored)
 {
+    // The dictionary form of the parameter, when its type is a dictionary.
+    public DictionaryType? Dictionary { get; init; }
     // The name of the member without the receiver, which the initializer and `with` need.
     public string MemberName => Member.StartsWith("it.", StringComparison.Ordinal) ? Member.Substring(3) : Member;
 

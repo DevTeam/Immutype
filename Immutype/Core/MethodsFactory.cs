@@ -35,7 +35,7 @@ internal sealed class MethodsFactory(
                     null,
                     false);
 
-                var method = new MethodContext(extensions, parameter, 0, "Value", null, null, true);
+                var method = new MethodContext(extensions, parameter, 0, "Value", null, null, null, true);
                 foreach (var factory in methodFactories)
                 {
                     factory.Build(method);
@@ -59,6 +59,7 @@ internal sealed class MethodsFactory(
                 index,
                 nameService.ConvertToName(parameter.Name),
                 parameter.Collection,
+                parameter.Dictionary,
                 parameter.GuardType);
 
             foreach (var factory in methodFactories)

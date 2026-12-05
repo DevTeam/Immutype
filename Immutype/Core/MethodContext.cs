@@ -15,6 +15,7 @@ internal sealed record MethodContext(
     int Index,
     string Name,
     CollectionType? Collection,
+    DictionaryType? Dictionary,
     string? ArgumentGuardType,
     bool IsUnion = false)
 {

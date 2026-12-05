@@ -168,7 +168,8 @@ internal sealed class TypeSpecFactory(
                     docComments.TryGetValue(parameterName, out var docComment) ? docComment : null,
                     isIgnored)
                 {
-                    Index = result.Count
+                    Index = result.Count,
+                    Dictionary = dataContainerFactory.GetDictionary(typeSymbol)
                 });
             }
 
@@ -299,7 +300,8 @@ internal sealed class TypeSpecFactory(
                 docComment,
                 false)
             {
-                Index = result.Count
+                Index = result.Count,
+                Dictionary = dataContainerFactory.GetDictionary(typeSymbol)
             });
         }
 

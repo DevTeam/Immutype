@@ -31,6 +31,32 @@ internal sealed class DataContainerFactory : IDataContainerFactory
         return symbol == null ? GetBySyntax(type) : null;
     }
 
+    public DictionaryType? GetDictionary(ITypeSymbol? symbol)
+    {
+        if (symbol is not INamedTypeSymbol named)
+        {
+            return null;
+        }
+
+        var definition = named.OriginalDefinition;
+        var metadataName = GetFullMetadataName(definition);
+        var container = metadataName switch
+        {
+            "System.Collections.Generic.Dictionary`2" or "System.Collections.Generic.IDictionary`2"
+                or "System.Collections.Generic.IReadOnlyDictionary`2" => "Dictionary",
+            "System.Collections.Immutable.ImmutableDictionary`2" or "System.Collections.Immutable.IImmutableDictionary`2" => "ImmutableDictionary",
+            "System.Collections.Frozen.FrozenDictionary`2" => "FrozenDictionary",
+            _ => null
+        };
+
+        if (container == null || named.TypeArguments.Length != 2)
+        {
+            return null;
+        }
+
+        return new DictionaryType(named.TypeArguments[0].ToDisplayString(), named.TypeArguments[1].ToDisplayString(), container);
+    }
+
     private static CollectionType? GetBySyntax(TypeSyntax type)
     {
         if (type is NullableTypeSyntax nullable)
