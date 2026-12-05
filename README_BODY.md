@@ -41,8 +41,11 @@ For instance, for the type Foo for the constructor parameter *__values__* of typ
 - ```Foo WithValues(this Foo it, IEnumerable<int> values)``` - to replace values by the new ones
 - ```Foo AddValues(this Foo it, params int[] values)``` - to add values using a method with variable number of arguments
 - ```Foo AddValues(this Foo it, IEnumerable<int> values)``` - to add values
-- ```Foo RemoveValues(this Foo it, params int[] values)``` - to remove values using a method with variable number of arguments
-- ```Foo RemoveValues(this Foo it, IEnumerable<int> values)``` - to remove values
+- ```Foo RemoveValues(this Foo it, params int[] values)``` - to remove one occurrence of every given value
+- ```Foo RemoveValues(this Foo it, IEnumerable<int> values)``` - to remove one occurrence of every given value
+- ```Foo RemoveAllValues(this Foo it, params int[] values)``` - to remove all occurrences of every given value
+- ```Foo InsertValues(this Foo it, int index, int value)``` - to insert a value at the position
+- ```Foo ReplaceValues(this Foo it, int oldValue, int newValue)``` - to replace all occurrences of a value
 - ```Foo ClearValues(this Foo it)``` - to clear all values
 
 For the type Foo for the constructor parameter *__value__* of other types, like ```int```, with default value ```99``` following extension methods are generated:

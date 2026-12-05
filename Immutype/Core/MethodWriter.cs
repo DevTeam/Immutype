@@ -12,6 +12,25 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
         string? argument = null,
         string? argumentComment = null,
         string? argumentGuardType = null,
+        bool guardReceiver = true) =>
+        WriteBody(
+            context,
+            name,
+            title,
+            code => code.AppendLine($"return {returnValue};"),
+            argument,
+            argumentComment,
+            argumentGuardType,
+            guardReceiver);
+
+    public void WriteBody(
+        MethodContext context,
+        string name,
+        string title,
+        Action<LineBuilder> body,
+        string? argument = null,
+        string? argumentComment = null,
+        string? argumentGuardType = null,
         bool guardReceiver = true)
     {
         // ReSharper disable once UseDeconstruction
@@ -50,7 +69,7 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
                 WriteGuard(code, context.ArgumentName, argumentGuardType);
             }
 
-            code.AppendLine($"return {returnValue};");
+            body(code);
         }
     }
 

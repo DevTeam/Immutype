@@ -11,29 +11,89 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
 
         var isNullable = context.Parameter.IsNullable;
         var currentItems = collection.OrEmpty(context.MemberAccess, isNullable);
+        var contraction = $"new global::System.Collections.Generic.List<{collection.ElementType}>({currentItems})";
         var paramsType = collection.ParamsType;
-        WriteOverloads($"params {paramsType} {context.ArgumentName}", context.ArgumentName, paramsType);
 
-        if (collection.IsArray)
+        // The params overload is always generated, so the sequence operations that take a single
+        // value live here and are not repeated by the overload for the original parameter type.
+        WriteOverloads($"params {paramsType} {context.ArgumentName}", context.ArgumentName, paramsType, isMain: true);
+
+        if (!collection.IsArray)
         {
-            return;
+            var items = isNullable ? collection.OrEmpty(context.ArgumentName, true) : context.ArgumentName;
+            WriteOverloads($"{context.ParameterType} {context.ArgumentName}", items, context.ArgumentGuardType, isMain: false);
         }
 
-        var items = isNullable ? collection.OrEmpty(context.ArgumentName, true) : context.ArgumentName;
-        WriteOverloads($"{context.ParameterType} {context.ArgumentName}", items, context.ArgumentGuardType);
         return;
 
-        void WriteOverloads(string argument, string newItems, string? guardType)
+        void WriteOverloads(string argument, string newItems, string? guardType, bool isMain)
         {
             var name = context.Name;
+            var elementType = collection.ElementType;
+            var copiedItems = collection.Materialize("__items");
             var concatenated = $"global::System.Linq.Enumerable.Concat({currentItems}, {newItems})";
-            var except = $"global::System.Linq.Enumerable.Except({currentItems}, {newItems})";
+
             writer.Write(context, $"Add{name}", $"Add <c>{name}</c>.",
                 context.CreateCopy(collection.Materialize(concatenated)), argument,
                 $"<c>{name}</c> to be added to the copy of the instance.", guardType);
-            writer.Write(context, $"Remove{name}", $"Remove <c>{name}</c>.",
-                context.CreateCopy(collection.Materialize(except)), argument,
-                $"<c>{name}</c> to be removed from the instance copy.", guardType);
+
+            // Remove drops one occurrence of every given value, so that a duplicated item of the
+            // original sequence survives the removal of a single value.
+            writer.WriteBody(context, $"Remove{name}", $"Remove <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine($"foreach (var __value in {newItems})");
+                using (code.Block())
+                {
+                    code.AppendLine("__items.Remove(__value);");
+                }
+
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, argument, $"<c>{name}</c> to be removed from the instance copy.", guardType);
+
+            if (!isMain)
+            {
+                return;
+            }
+
+            // RemoveAll drops every occurrence of the given values.
+            writer.WriteBody(context, $"RemoveAll{name}", $"Remove all <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine($"var __removed = new global::System.Collections.Generic.HashSet<{elementType}>({newItems});");
+                code.AppendLine("__items.RemoveAll(__item => __removed.Contains(__item));");
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, argument, $"<c>{name}</c> to be removed from the instance copy.", guardType);
+
+            writer.WriteBody(context, $"Insert{name}", $"Insert into <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine("__items.Insert(__index, __value);");
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, $"int __index, {elementType} __value",
+                $"<c>__value</c> to be inserted into the copy of the instance at the position <c>__index</c>.");
+
+            // Replace swaps every occurrence of the given value.
+            writer.WriteBody(context, $"Replace{name}", $"Replace in <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine("for (var __index = 0; __index < __items.Count; __index++)");
+                using (code.Block())
+                {
+                    code.AppendLine($"if (global::System.Collections.Generic.EqualityComparer<{elementType}>.Default.Equals(__items[__index], __oldValue))");
+                    using (code.Block())
+                    {
+                        code.AppendLine("__items[__index] = __newValue;");
+                    }
+                }
+
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, $"{elementType} __oldValue, {elementType} __newValue",
+                $"<c>__oldValue</c> to be replaced by <c>__newValue</c> in the copy of the instance.");
         }
     }
 }

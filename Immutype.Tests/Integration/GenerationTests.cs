@@ -73,7 +73,7 @@ public class GenerationTests
     }
 
     [Fact]
-    public void ShouldTreatNullCollectionsAsEmptyAndPreserveExceptSemantics()
+    public void ShouldTreatNullCollectionsAsEmptyAndRemoveOneOccurrence()
     {
         var output = """
                      using System.Collections.Generic;
@@ -101,7 +101,7 @@ public class GenerationTests
                          """
         });
 
-        output.ShouldBe(["True", "", "3,1,3,2,2", "3,2", "3,1,2", "original"], generatedCode);
+        output.ShouldBe(["True", "", "3,1,3,2,2", "3,3,2,2", "3,1,3,2,2", "original"], generatedCode);
     }
 
     [Fact]
