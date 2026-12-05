@@ -2,23 +2,12 @@ namespace Immutype.Core;
 
 internal static class Diagnostics
 {
-    public const string NestedTypeIgnoredId = "IMM0001";
     public const string InaccessibleTypeIgnoredId = "IMM0002";
     public const string NoParametersId = "IMM0003";
     public const string ParameterWithoutMemberId = "IMM0004";
 
     private const string Category = "Immutype";
     private const string HelpLink = "https://github.com/DevTeam/Immutype";
-
-    private static readonly DiagnosticDescriptor NestedTypeIgnored = new(
-        NestedTypeIgnoredId,
-        "A nested type marked with the Immutype.Target attribute is ignored",
-        "{0}",
-        Category,
-        DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "The extension methods are generated only for top-level types.",
-        helpLinkUri: HelpLink);
 
     private static readonly DiagnosticDescriptor InaccessibleTypeIgnored = new(
         InaccessibleTypeIgnoredId,
@@ -53,7 +42,6 @@ internal static class Diagnostics
     public static DiagnosticDescriptor GetDescriptor(string id) =>
         id switch
         {
-            NestedTypeIgnoredId => NestedTypeIgnored,
             InaccessibleTypeIgnoredId => InaccessibleTypeIgnored,
             NoParametersId => NoParameters,
             ParameterWithoutMemberId => ParameterWithoutMember,

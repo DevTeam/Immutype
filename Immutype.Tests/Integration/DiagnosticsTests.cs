@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 public class DiagnosticsTests
 {
     [Fact]
-    public void ShouldReportANestedType()
+    public void ShouldGenerateForANestedType()
     {
         // When
         var diagnostics = Generate("""
@@ -23,10 +23,7 @@ public class DiagnosticsTests
                                    """);
 
         // Then
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe("IMM0001");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
-        diagnostic.GetMessage().ShouldContain("Item");
+        diagnostics.ShouldBeEmpty();
     }
 
     [Fact]

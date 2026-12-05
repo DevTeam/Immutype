@@ -75,16 +75,26 @@ internal sealed class TypeSpecFactory(
         var namespaces = main.Ancestors().OfType<NamespaceType>().Reverse().ToArray();
         var namespaceName = string.Join(".", namespaces.Select(ns => ns.Name.ToString()));
         var name = main.Identifier.Text;
-        var qualifiedName = namespaceName.Length > 0 ? $"{namespaceName}.{name}" : name;
-        var typeParameters = main.TypeParameterList is { } list
-            ? list.Parameters.Select(parameter => parameter.Identifier.Text).ToArray()
-            : [];
+
+        // A nested type is addressed by the chain of its containing types, and the extension class
+        // name merges the names of that chain, because extension methods are found only in a
+        // top-level static class.
+        var containingTypes = main.Ancestors().OfType<TypeDeclarationSyntax>().Reverse().ToArray();
+        var chain = containingTypes.Append(main).ToArray();
+        var qualifiedName = string.Join(".", chain.Select(GetTypeName));
+        if (namespaceName.Length > 0)
+        {
+            qualifiedName = $"{namespaceName}.{qualifiedName}";
+        }
+
+        var typeParameters = chain
+            .SelectMany(part => part.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.Text) ?? [])
+            .ToArray();
 
         var isUnion = unionCases != null;
         var receiverName = isUnion ? GetAvailableParameterName("it") : "it";
         var docComments = GetDocComments(parts);
-        var typeParameterList = typeParameters.Length == 0 ? string.Empty : $"<{string.Join(", ", typeParameters)}>";
-        var target = $"global::{qualifiedName}{typeParameterList}";
+        var target = $"global::{qualifiedName}";
         var isReadOnly = parts.Any(part => part.Modifiers.Any(token => token.IsKind(SyntaxKind.ReadOnlyKeyword)));
         var modifier = isReadOnly && compilation is CSharpCompilation { LanguageVersion: >= LanguageVersion.CSharp7_2 }
             ? "this in"
@@ -102,14 +112,14 @@ internal sealed class TypeSpecFactory(
             : EquatableArray<string>.Empty;
 
         var spec = new TypeSpec(
-            $"{qualifiedName}`{typeParameters.Length}.g",
+            $"{GetHintName(chain, namespaceName)}`{typeParameters.Length}.g",
             target,
             accessibility,
-            $"{name}Extensions",
+            $"{string.Concat(chain.Select(part => part.Identifier.Text))}Extensions",
             new EquatableArray<ScopeSpec>(namespaces.Select(ns => new ScopeSpec(ns.Name.ToString(), GetUsings(ns.Externs, ns.Usings))).ToArray()),
             fileUsings,
             new EquatableArray<string>(typeParameters),
-            new EquatableArray<string>(parts.SelectMany(part => part.ConstraintClauses).Select(constraint => constraint.ToString()).Distinct().ToArray()),
+            new EquatableArray<string>(chain.SelectMany(part => part.ConstraintClauses).Select(constraint => constraint.ToString()).Distinct().ToArray()),
             compilation.Options.NullableContextOptions != NullableContextOptions.Disable,
             compilation.GetTypeByMetadataName("System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute") != null,
             !isUnion && !syntaxInfo.IsValueType(main),
@@ -187,17 +197,10 @@ internal sealed class TypeSpecFactory(
         }
     }
 
-    // The filter drops a nested type before the transform runs, so the diagnostic is reported here.
+    // The filter selects every type the user marked, including a nested one: the extension class of
+    // a nested type is generated in its namespace with the names of the containing types.
     public static TypeSpecResult? CheckAccepted(TypeDeclarationSyntax syntax, ISyntaxInfo syntaxInfo)
     {
-        if (syntax.Ancestors().OfType<TypeDeclarationSyntax>().Any())
-        {
-            return TypeSpecResult.FromDiagnostic(
-                Diagnostics.NestedTypeIgnoredId,
-                $"The extension methods are not generated for the nested type '{syntax.Identifier.Text}' because only top-level types are supported",
-                syntax);
-        }
-
         if (!syntaxInfo.IsAccessible(syntax.Modifiers))
         {
             return TypeSpecResult.FromDiagnostic(
@@ -207,6 +210,18 @@ internal sealed class TypeSpecFactory(
         }
 
         return null;
+    }
+
+    private static string GetTypeName(TypeDeclarationSyntax type) =>
+        type.TypeParameterList is { } list && list.Parameters.Count > 0
+            ? $"{type.Identifier.Text}<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.Text))}>"
+            : type.Identifier.Text;
+
+    // The hint name is unique, so it repeats the chain of containing types.
+    private static string GetHintName(IEnumerable<TypeDeclarationSyntax> chain, string namespaceName)
+    {
+        var name = string.Join(".", chain.Select(type => type.Identifier.Text));
+        return namespaceName.Length > 0 ? $"{namespaceName}.{name}" : name;
     }
 
     private static bool HasMember(IReadOnlyList<TypeDeclarationSyntax> parts, string name) =>

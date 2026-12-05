@@ -54,7 +54,7 @@ For the type Foo for the constructor parameter *__value__* of other types, like 
 - ```Foo UpdateValue(this Foo it, Func<int, int> value)``` - to replace a value by the result of the function applied to the current one
 - ```Foo WithDefaultValue(this Foo it)``` - to replace a value by the default value *__99__*
 
-The extensions methods above are generating automatically for each ```public``` or ```internal``` type, like *__Foo__* marked by the attribute ```[Immutype.Target]``` in the static class named as *__FooExtensions__*. This generated class *__FooExtensions__* is static, has the same accessibility level and the same namespace like a target class *__Foo__*. Each generated static extension method has two attributes:
+The extensions methods above are generating automatically for each ```public``` or ```internal``` type, like *__Foo__* marked by the attribute ```[Immutype.Target]``` in the static class named as *__FooExtensions__*. This generated class *__FooExtensions__* is static, has the same accessibility level and the same namespace like a target class *__Foo__*. A nested type is supported too: for the type *__Outer.Inner__* the methods are generated in the static class *__OuterInnerExtensions__* placed in the namespace of *__Outer__*. Each generated static extension method has two attributes:
 - ```[MethodImpl(MethodImplOptions.AggressiveInlining)]``` - to encourage inlining
 - ```[Pure]``` - to indicate that this method is pure, that is, it does not make any visible state changes
 
