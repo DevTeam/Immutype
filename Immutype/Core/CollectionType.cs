@@ -13,6 +13,11 @@ internal sealed record CollectionType(string ElementType, string? Container, boo
                 ? $"global::System.Collections.Immutable.{Container}.CreateRange<{ElementType}>({items})"
                 : $"new global::System.Collections.Generic.{Container}<{ElementType}>({items})";
 
+    // A sequence operation builds a List<T> local, so the target container is created from it
+    // without the extra copy that the generic form would make for a List<T> parameter.
+    public string MaterializeItems(string items) =>
+        Container == "List" ? items : Materialize(items);
+
     public string OrEmpty(string items, bool nullable)
     {
         if (Container != "ImmutableArray")

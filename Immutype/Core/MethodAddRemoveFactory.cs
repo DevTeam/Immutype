@@ -30,12 +30,17 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
         {
             var name = context.Name;
             var elementType = collection.ElementType;
-            var copiedItems = collection.Materialize("__items");
-            var concatenated = $"global::System.Linq.Enumerable.Concat({currentItems}, {newItems})";
+            var copiedItems = collection.MaterializeItems("__items");
 
-            writer.Write(context, $"Add{name}", $"Add <c>{name}</c>.",
-                context.CreateCopy(collection.Materialize(concatenated)), argument,
-                $"<c>{name}</c> to be added to the copy of the instance.", guardType);
+            // Add copies the current sequence into a list once and appends the new items, instead of
+            // concatenating lazily and materializing the result in a second allocation.
+            writer.WriteBody(context, $"Add{name}", $"Add <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine($"__items.AddRange({newItems});");
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, argument, $"<c>{name}</c> to be added to the copy of the instance.", guardType);
 
             // Remove drops one occurrence of every given value, so that a duplicated item of the
             // original sequence survives the removal of a single value.
