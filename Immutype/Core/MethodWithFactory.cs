@@ -13,6 +13,19 @@ internal sealed class MethodWithFactory(IMethodWriter writer) : IMethodFactory
         var title = $"Set <c>{name}</c>.";
         var argumentComment = $"<c>{name}</c> to be changed in the copy of the instance.";
 
+        // Update applies a function to the current value, so a value that depends on the previous
+        // one is changed without reading the member at the call site. A union case is an object
+        // value of an unknown type, so it has no function form.
+        if (!context.IsUnion)
+        {
+            var updateType = $"global::System.Func<{parameter.Type}, {parameter.Type}>";
+            writer.Write(context, $"Update{name}", $"Update <c>{name}</c>.",
+                context.CreateCopy($"{context.ArgumentName}({context.MemberAccess})"),
+                $"{updateType} {context.ArgumentName}",
+                $"The function that receives the current <c>{name}</c> and returns a new one.",
+                updateType);
+        }
+
         if (collection == null || collection is { IsArray: false } && !parameter.IsNullable)
         {
             var declaration = parameter.Attributes.Length == 0

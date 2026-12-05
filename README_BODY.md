@@ -51,6 +51,7 @@ For instance, for the type Foo for the constructor parameter *__values__* of typ
 For the type Foo for the constructor parameter *__value__* of other types, like ```int```, with default value ```99``` following extension methods are generated:
 
 - ```Foo WithValue(this Foo it, int value)``` - to replace a value by the new one
+- ```Foo UpdateValue(this Foo it, Func<int, int> value)``` - to replace a value by the result of the function applied to the current one
 - ```Foo WithDefaultValue(this Foo it)``` - to replace a value by the default value *__99__*
 
 The extensions methods above are generating automatically for each ```public``` or ```internal``` type, like *__Foo__* marked by the attribute ```[Immutype.Target]``` in the static class named as *__FooExtensions__*. This generated class *__FooExtensions__* is static, has the same accessibility level and the same namespace like a target class *__Foo__*. Each generated static extension method has two attributes:
