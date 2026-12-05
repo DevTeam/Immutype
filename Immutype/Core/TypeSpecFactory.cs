@@ -20,29 +20,45 @@ internal sealed class TypeSpecFactory(
         var main = parts[0];
         var diagnostics = new List<DiagnosticInfo>();
 
+        var unionCases = parts.Select(syntaxInfo.GetUnionCases).FirstOrDefault(cases => cases != null);
+
         IReadOnlyList<ParameterSyntax>? parameters = null;
-        foreach (var part in parts)
+        var hasPrimaryConstructor = false;
+        if (unionCases == null)
         {
-            if (part is RecordDeclarationSyntax { ParameterList.Parameters.Count: > 0 } record)
+            foreach (var part in parts)
             {
-                parameters = record.ParameterList!.Parameters;
-                break;
+                if (part is RecordDeclarationSyntax { ParameterList.Parameters.Count: > 0 } record)
+                {
+                    parameters = record.ParameterList!.Parameters;
+                    hasPrimaryConstructor = true;
+                    break;
+                }
             }
+
+            parameters ??= (
+                    from part in parts
+                    from ctor in part.Members.OfType<ConstructorDeclarationSyntax>()
+                    where ctor.ParameterList.Parameters.Count > 0 && ctor.Modifiers.Any(i => i.IsKind(SyntaxKind.PublicKeyword) || i.IsKind(SyntaxKind.InternalKeyword)) || !ctor.Modifiers.Any()
+                    let weight = ctor.ParameterList.Parameters.Count + (syntaxInfo.HasTargetAttribute(ctor) ? 0xffff : 0)
+                    orderby weight descending
+                    select ctor)
+                .FirstOrDefault()
+                ?.ParameterList
+                .Parameters;
         }
 
-        var unionCases = parts.Select(syntaxInfo.GetUnionCases).FirstOrDefault(cases => cases != null);
-        parameters ??= (
-                from part in parts
-                from ctor in part.Members.OfType<ConstructorDeclarationSyntax>()
-                where ctor.ParameterList.Parameters.Count > 0 && ctor.Modifiers.Any(i => i.IsKind(SyntaxKind.PublicKeyword) || i.IsKind(SyntaxKind.InternalKeyword)) || !ctor.Modifiers.Any()
-                let weight = ctor.ParameterList.Parameters.Count + (syntaxInfo.HasTargetAttribute(ctor) ? 0xffff : 0)
-                orderby weight descending
-                select ctor)
-            .FirstOrDefault()
-            ?.ParameterList
-            .Parameters;
+        var copyStrategy = unionCases != null
+            ? CopyStrategy.Constructor
+            : syntaxInfo.GetCopyStrategy(parts, hasPrimaryConstructor);
 
-        if (parameters == null && unionCases == null)
+        // A class without any constructor is copied through an object initializer, so its settable
+        // members, including the `required` and `init` ones, become the parameters of the methods.
+        var properties = parameters == null && unionCases == null && copyStrategy == CopyStrategy.Initializer
+            ? GetInitializerProperties(parts).ToArray()
+            : null;
+
+        if (parameters == null && unionCases == null && properties is not { Length: > 0 })
         {
             // A type without any state, like an empty record, has nothing to copy, so nothing is reported.
             if (!parts.Any(part => part.Members.Count > 0))
@@ -102,7 +118,8 @@ internal sealed class TypeSpecFactory(
             new EquatableArray<ParameterSpec>(BuildParameters().ToArray()),
             isUnion ? GetAvailableParameterName("value") : null,
             new EquatableArray<string>(unionCases?.Parameters.Select(casesParameter => casesParameter.Type?.ToString() ?? string.Empty).ToArray() ?? Array.Empty<string>()),
-            syntaxInfo.GetOptions(parts));
+            syntaxInfo.GetOptions(parts),
+            copyStrategy);
 
         return new TypeSpecResult(spec, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
 
@@ -111,6 +128,11 @@ internal sealed class TypeSpecFactory(
             if (unionCases != null)
             {
                 return [];
+            }
+
+            if (properties != null)
+            {
+                return BuildPropertyParameters(properties, compilation, docComments, diagnostics, name);
             }
 
             var result = new List<ParameterSpec>(parameters!.Count);
@@ -144,7 +166,10 @@ internal sealed class TypeSpecFactory(
                     string.Join(" ", parameter.AttributeLists),
                     new EquatableArray<string>(GetComments(parameter).ToArray()),
                     docComments.TryGetValue(parameterName, out var docComment) ? docComment : null,
-                    isIgnored));
+                    isIgnored)
+                {
+                    Index = result.Count
+                });
             }
 
             return result.ToArray();
@@ -230,6 +255,76 @@ internal sealed class TypeSpecFactory(
             ? [syntax, .. parts]
             : parts;
     }
+
+    private static IEnumerable<PropertyDeclarationSyntax> GetInitializerProperties(IReadOnlyList<TypeDeclarationSyntax> parts) =>
+        from part in parts
+        from property in part.Members.OfType<PropertyDeclarationSyntax>()
+        where !property.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword))
+        where property.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.RequiredKeyword))
+              || property.AccessorList?.Accessors.Any(accessor => accessor.Keyword.IsKind(SyntaxKind.InitKeyword) || accessor.Keyword.IsKind(SyntaxKind.SetKeyword)) == true
+        select property;
+
+    private ParameterSpec[] BuildPropertyParameters(
+        IReadOnlyList<PropertyDeclarationSyntax> properties,
+        Compilation compilation,
+        ImmutableDictionary<string, string> docComments,
+        ICollection<DiagnosticInfo> diagnostics,
+        string name)
+    {
+        var result = new List<ParameterSpec>(properties.Count);
+        foreach (var property in properties)
+        {
+            if (property.Type is not { } type)
+            {
+                continue;
+            }
+
+            var propertyName = property.Identifier.ValueText;
+            if (docComments.TryGetValue(propertyName, out var docComment) == false)
+            {
+                docComment = null;
+            }
+
+            var typeSymbol = compilation.GetSemanticModel(type.SyntaxTree).GetTypeInfo(type).Type;
+            result.Add(new ParameterSpec(
+                ToParameterName(propertyName),
+                type.ToString(),
+                property.Initializer?.Value.ToString(),
+                $"it.{propertyName}",
+                syntaxInfo.NeedsNullGuard(compilation, type) ? type.ToString() : null,
+                dataContainerFactory.GetCollection(type, typeSymbol),
+                type is NullableTypeSyntax,
+                string.Join(" ", property.AttributeLists),
+                new EquatableArray<string>(GetComments(property).ToArray()),
+                docComment,
+                false)
+            {
+                Index = result.Count
+            });
+        }
+
+        if (result.Count == 0)
+        {
+            diagnostics.Add(new DiagnosticInfo(
+                Diagnostics.NoParametersId,
+                $"The extension methods are not generated for the type '{name}' because it has no settable member",
+                LocationInfo.Create(properties[0])));
+        }
+
+        return result.ToArray();
+    }
+
+    private static string ToParameterName(string memberName) =>
+        memberName.Length == 0 ? memberName : char.ToLowerInvariant(memberName[0]) + memberName.Substring(1);
+
+    private static IEnumerable<string> GetComments(PropertyDeclarationSyntax property) =>
+        from trivia in property.GetLeadingTrivia()
+        where trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
+        let comment = trivia.ToString()
+        where comment.StartsWith("//") && !comment.StartsWith("///")
+        let text = comment.Substring(2).Trim()
+        where text.Length > 0
+        select text;
 
     private static IEnumerable<string> GetComments(ParameterSyntax parameter) =>
         from trivia in parameter.GetLeadingTrivia()

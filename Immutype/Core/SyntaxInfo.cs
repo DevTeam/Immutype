@@ -77,6 +77,25 @@ internal sealed class SyntaxInfo : ISyntaxInfo
                 || compilation.GetTypeByMetadataName(type.ToString())?.IsReferenceType == true
         };
 
+    public CopyStrategy GetCopyStrategy(IReadOnlyList<TypeDeclarationSyntax> parts, bool hasPrimaryConstructor)
+    {
+        // `with` copies the hidden backing fields of a positional record, so it needs them.
+        if (hasPrimaryConstructor && parts[0] is RecordDeclarationSyntax)
+        {
+            return CopyStrategy.With;
+        }
+
+        // A constructor with parameters is the only way to set a read-only member.
+        if (parts.Any(part => part.Members.OfType<ConstructorDeclarationSyntax>().Any(ctor => ctor.ParameterList.Parameters.Count > 0)))
+        {
+            return CopyStrategy.Constructor;
+        }
+
+        // A class without a constructor with parameters is copied through an object initializer,
+        // which also sets the `required` and `init` members that a constructor call cannot set.
+        return CopyStrategy.Initializer;
+    }
+
     public TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts)
     {
         var attributes =

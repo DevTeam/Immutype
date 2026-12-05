@@ -15,7 +15,14 @@ internal sealed record ParameterSpec(
     string Attributes,
     EquatableArray<string> Comments,
     string? DocComment,
-    bool IsIgnored);
+    bool IsIgnored)
+{
+    // The name of the member without the receiver, which the initializer and `with` need.
+    public string MemberName => Member.StartsWith("it.", StringComparison.Ordinal) ? Member.Substring(3) : Member;
+
+    // The position of the parameter in the constructor declaration.
+    public int Index { get; init; }
+}
 
 // The model of the type marked by the Immutype.Target attribute.
 // It is built by the transform of the incremental pipeline and has to stay equatable.
@@ -36,7 +43,8 @@ internal sealed record TypeSpec(
     EquatableArray<ParameterSpec> Parameters,
     string? UnionValueName,
     EquatableArray<string> UnionCases,
-    TargetOptions Options)
+    TargetOptions Options,
+    CopyStrategy CopyStrategy)
 {
     public string TypeParametersList => TypeParameters.Count == 0 ? string.Empty : $"<{string.Join(", ", TypeParameters.Values)}>";
 
