@@ -41,16 +41,20 @@ For instance, for the type Foo for the constructor parameter *__values__* of typ
 - ```Foo WithValues(this Foo it, IEnumerable<int> values)``` - to replace values by the new ones
 - ```Foo AddValues(this Foo it, params int[] values)``` - to add values using a method with variable number of arguments
 - ```Foo AddValues(this Foo it, IEnumerable<int> values)``` - to add values
-- ```Foo RemoveValues(this Foo it, params int[] values)``` - to remove values using a method with variable number of arguments
-- ```Foo RemoveValues(this Foo it, IEnumerable<int> values)``` - to remove values
+- ```Foo RemoveValues(this Foo it, params int[] values)``` - to remove one occurrence of every given value
+- ```Foo RemoveValues(this Foo it, IEnumerable<int> values)``` - to remove one occurrence of every given value
+- ```Foo RemoveAllValues(this Foo it, params int[] values)``` - to remove all occurrences of every given value
+- ```Foo InsertValues(this Foo it, int index, int value)``` - to insert a value at the position
+- ```Foo ReplaceValues(this Foo it, int oldValue, int newValue)``` - to replace all occurrences of a value
 - ```Foo ClearValues(this Foo it)``` - to clear all values
 
 For the type Foo for the constructor parameter *__value__* of other types, like ```int```, with default value ```99``` following extension methods are generated:
 
 - ```Foo WithValue(this Foo it, int value)``` - to replace a value by the new one
+- ```Foo UpdateValue(this Foo it, Func<int, int> value)``` - to replace a value by the result of the function applied to the current one
 - ```Foo WithDefaultValue(this Foo it)``` - to replace a value by the default value *__99__*
 
-The extensions methods above are generating automatically for each ```public``` or ```internal``` type, like *__Foo__* marked by the attribute ```[Immutype.Target]``` in the static class named as *__FooExtensions__*. This generated class *__FooExtensions__* is static, has the same accessibility level and the same namespace like a target class *__Foo__*. Each generated static extension method has two attributes:
+The extensions methods above are generating automatically for each ```public``` or ```internal``` type, like *__Foo__* marked by the attribute ```[Immutype.Target]``` in the static class named as *__FooExtensions__*. This generated class *__FooExtensions__* is static, has the same accessibility level and the same namespace like a target class *__Foo__*. A nested type is supported too: for the type *__Outer.Inner__* the methods are generated in the static class *__OuterInnerExtensions__* placed in the namespace of *__Outer__*. Each generated static extension method has two attributes:
 - ```[MethodImpl(MethodImplOptions.AggressiveInlining)]``` - to encourage inlining
 - ```[Pure]``` - to indicate that this method is pure, that is, it does not make any visible state changes
 
@@ -74,6 +78,25 @@ Immutype supports nullable reference and value types. It generates collection op
 - ```IImmutableQueue<T>```
 - ```ImmutableStack<T>```
 - ```IImmutableStack<T>```
+
+For a dictionary parameter the generated methods work with key/value pairs, so a caller writes `AddItems(("math", 5))` instead of building a whole dictionary. A pair with an existing key replaces its value.
+
+- ```Foo WithItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to replace all pairs
+- ```Foo AddItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to add pairs
+- ```Foo RemoveItemsKeys(this Foo it, params TKey[] items)``` - to remove pairs by their keys
+- ```Foo ClearItems(this Foo it)``` - to clear all pairs
+
+These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
+
+## Diagnostics
+
+When nothing is generated, the generator explains why with a warning. The most common cases come with a code fix:
+
+| Id | Meaning | Code fix |
+| --- | --- | --- |
+| IMM0002 | The type is static, private or protected | — |
+| IMM0003 | The type has no constructor with parameters and no settable member | Make the members `init`-only |
+| IMM0004 | A constructor parameter has no property or field with the same name | Mark the parameter with `[Immutype.Ignore]` |
 
 ## Compatibility
 
