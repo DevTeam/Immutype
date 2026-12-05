@@ -88,6 +88,16 @@ For a dictionary parameter the generated methods work with key/value pairs, so a
 
 These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
 
+## Diagnostics
+
+When nothing is generated, the generator explains why with a warning. The most common cases come with a code fix:
+
+| Id | Meaning | Code fix |
+| --- | --- | --- |
+| IMM0002 | The type is static, private or protected | — |
+| IMM0003 | The type has no constructor with parameters and no settable member | Make the members `init`-only |
+| IMM0004 | A constructor parameter has no property or field with the same name | Mark the parameter with `[Immutype.Ignore]` |
+
 ## Compatibility
 
 ### Using the NuGet package

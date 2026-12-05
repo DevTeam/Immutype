@@ -113,7 +113,13 @@ public class DiagnosticsTests
                 MetadataReference.CreateFromFile(typeof(SourceGenerator).Assembly.Location))
             .AddSyntaxTrees(CSharpSyntaxTree.ParseText(code, parseOptions));
 
-        var driver = CSharpGeneratorDriver.Create([new SourceGenerator().AsSourceGenerator()], parseOptions: parseOptions);
+        var driver = CSharpGeneratorDriver.Create(
+#if ROSLYN38
+            [new SourceGenerator()],
+#else
+            [new SourceGenerator().AsSourceGenerator()],
+#endif
+            parseOptions: parseOptions);
         driver = (CSharpGeneratorDriver)driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
         return driver.GetRunResult().Diagnostics
             .Where(diagnostic => diagnostic.Id.StartsWith("IMM", StringComparison.Ordinal))

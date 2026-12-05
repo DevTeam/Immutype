@@ -6,6 +6,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
+// The incremental generator and its step tracking are available only in Roslyn 4.
+#if !ROSLYN38
 public class IncrementalTests
 {
     [Fact]
@@ -104,3 +106,4 @@ public class IncrementalTests
                 MetadataReference.CreateFromFile(typeof(ImmutableList<object>).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(SourceGenerator).Assembly.Location));
 }
+#endif
