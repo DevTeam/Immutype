@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>সদস্যগুলোকে কেবল init করুন</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>প্যারামিটারে [Immutype.Ignore] দিন</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>এক্সটেনশন পদ্ধতি কেবল পাবলিক ও ইন্টারনাল টাইপের জন্য তৈরি করা হয়।</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>প্যারামিটারবিহীন কনস্ট্রাক্টরের টাইপ অবজেক্ট ইনিশিয়ালাইজারের মাধ্যমে কপি করা হয়, তাই এতে required, init বা set সদস্য দরকার।</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>এটি বেছে নিতে একটি কনস্ট্রাক্টরে Immutype.Target অ্যাট্রিবিউট দিন, অথবা টাইপটিকে রেকর্ডের অবস্থানভিত্তিক প্যারামিটার তালিকা দিন।</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>তৈরি করা পদ্ধতি কনস্ট্রাক্টরের প্যারামিটারের মতো একই নামের প্রপার্টি বা ফিল্ড পড়ে।</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>Immutype.Target অ্যাট্রিবিউটযুক্ত অ্যাক্সেসযোগ্য নয় এমন টাইপ উপেক্ষা করা হয়</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>Immutype.Target অ্যাট্রিবিউটযুক্ত টাইপে সেট করার যোগ্য সদস্য নেই</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>Immutype.Target অ্যাট্রিবিউটযুক্ত টাইপে উপযুক্ত কনস্ট্রাক্টর নেই</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>কনস্ট্রাক্টরের প্যারামিটারের সাথে মেলে এমন সদস্য নেই</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>'{0}' টাইপের জন্য এক্সটেনশন পদ্ধতি তৈরি করা হয় না কারণ এটি স্থির, ব্যক্তিগত বা সুরক্ষিত</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>'{0}' টাইপের জন্য এক্সটেনশন পদ্ধতি তৈরি করা হয় না কারণ এতে সেট করার যোগ্য কোনো ফিল্ড বা প্রপার্টি নেই</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>'{0}' টাইপের জন্য এক্সটেনশন পদ্ধতি তৈরি করা হয় না কারণ এতে প্যারামিটারসহ অ্যাক্সেসযোগ্য কনস্ট্রাক্টর নেই; এটি বেছে নিতে একটি কনস্ট্রাক্টরে Immutype.Target অ্যাট্রিবিউট দিন</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>'{1}' টাইপের প্যারামিটার '{0}'-এর একই নামের কোনো ফিল্ড বা প্রপার্টি নেই, তাই এক্সটেনশন পদ্ধতি প্যারামিটার থেকেই মান পড়ে</value>
+    </data>
+</root>

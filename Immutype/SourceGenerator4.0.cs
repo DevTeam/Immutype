@@ -16,14 +16,11 @@ namespace Immutype
             }*/
 
             var root = Composition.Root;
-            var isApiEnabled = context.AnalyzerConfigOptionsProvider.Select((options, _) =>
-                !options.GlobalOptions.TryGetValue("build_property.ImmutypeAPI", out var valueStr)
-                || !bool.TryParse(valueStr, out var value)
-                || value);
+            var options = context.AnalyzerConfigOptionsProvider.Select(GetOptions);
 
-            context.RegisterSourceOutput(isApiEnabled, (ctx, enabled) =>
+            context.RegisterSourceOutput(options, (ctx, value) =>
             {
-                if (!enabled)
+                if (!value.IsApiEnabled)
                 {
                     return;
                 }
@@ -42,17 +39,18 @@ namespace Immutype
                 .Where(result => result is not null)
                 .Select((result, _) => result!);
 
-            var sources = results.Combine(isApiEnabled).Select((pair, _) => (pair.Left, pair.Right));
+            var sources = results.Combine(options).Select((pair, _) => (pair.Left, pair.Right));
             context.RegisterSourceOutput(sources, (ctx, pair) =>
             {
-                if (!pair.Right)
+                if (!pair.Right.IsApiEnabled)
                 {
                     return;
                 }
 
+                var culture = pair.Right.Culture;
                 foreach (var diagnostic in pair.Left.Diagnostics)
                 {
-                    ctx.ReportDiagnostic(diagnostic.ToDiagnostic());
+                    ctx.ReportDiagnostic(diagnostic.ToDiagnostic(culture));
                 }
 
                 if (pair.Left.Spec is { } spec)
@@ -64,6 +62,13 @@ namespace Immutype
                 }
             });
         }
+
+        private static GeneratorOptionsInfo GetOptions(AnalyzerConfigOptionsProvider options, CancellationToken cancellationToken) =>
+            new(
+                !options.GlobalOptions.TryGetValue("build_property.ImmutypeAPI", out var valueStr)
+                || !bool.TryParse(valueStr, out var value)
+                || value,
+                CultureOptions.GetCulture(options.GlobalOptions));
 
         private static TypeSpecResult? Transform(TypeDeclarationSyntax syntax, Compilation compilation)
         {

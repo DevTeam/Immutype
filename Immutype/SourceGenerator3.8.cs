@@ -28,6 +28,9 @@ namespace Immutype
                 context.AddSource(source.HintName, source.Code);
             }
 
+            // The incremental pipeline is not available here, so the culture is resolved through the
+            // same options, and every message of this run is localized with it.
+            var options = new GeneratorOptionsInfo(true, CultureOptions.GetCulture(context.AnalyzerConfigOptions.GlobalOptions));
             var specs = new List<TypeSpec>();
             foreach (var tree in context.Compilation.SyntaxTrees)
             {
@@ -45,7 +48,7 @@ namespace Immutype
 
                     foreach (var diagnostic in result.Diagnostics)
                     {
-                        context.ReportDiagnostic(diagnostic.ToDiagnostic());
+                        context.ReportDiagnostic(diagnostic.ToDiagnostic(options.Culture));
                     }
 
                     if (result.Spec is { } spec)

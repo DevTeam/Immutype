@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>جعل الأعضاء للتهيئة فقط (init)</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>وضع العلامة [Immutype.Ignore] على المعامل</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>يتم إنشاء أساليب التوسعة للأنواع العامة والداخلية فقط.</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>يتم نسخ النوع الذي لا يحتوي على مُنشئ مع معاملات عبر مُهيئ الكائن، لذلك يحتاج إلى عضو required أو init أو set.</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>ضع العلامة Immutype.Target على المُنشئ لاختياره، أو أضف إلى النوع قائمة معاملات موضعية للسجل.</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>يقرأ الأسلوب المنشأ الخاصية أو الحقل الذي يحمل الاسم نفسه لمعامل المُنشئ.</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>يتم تجاهل النوع غير القابل للوصول المعلَّم بالسمة Immutype.Target</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>النوع المعلَّم بالسمة Immutype.Target لا يحتوي على عضو قابل للتعيين</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>النوع المعلَّم بالسمة Immutype.Target لا يحتوي على مُنشئ مناسب</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>معامل المُنشئ لا يحتوي على عضو مطابق</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>لا يتم إنشاء أساليب التوسعة للنوع '{0}' لأنه ثابت أو خاص أو محمي</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>لا يتم إنشاء أساليب التوسعة للنوع '{0}' لأنه لا يحتوي على حقل أو خاصية قابلة للتعيين</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>لا يتم إنشاء أساليب التوسعة للنوع '{0}' لأنه لا يحتوي على مُنشئ يمكن الوصول إليه مع معاملات؛ ضع العلامة Immutype.Target على المُنشئ لاختياره</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>المعامل '{0}' من النوع '{1}' لا يحتوي على حقل أو خاصية بالاسم نفسه، لذلك يقرأ أسلوب التوسعة القيمة من المعامل نفسه</value>
+    </data>
+</root>

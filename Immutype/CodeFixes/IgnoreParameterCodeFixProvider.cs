@@ -11,8 +11,6 @@ using Microsoft.CodeAnalysis.CodeFixes;
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(IgnoreParameterCodeFixProvider))]
 public sealed class IgnoreParameterCodeFixProvider : CodeFixProvider
 {
-    private const string Title = "Mark the parameter with [Immutype.Ignore]";
-
     public override ImmutableArray<string> FixableDiagnosticIds { get; } =
         ImmutableArray.Create(Diagnostics.ParameterWithoutMemberId);
 
@@ -31,13 +29,16 @@ public sealed class IgnoreParameterCodeFixProvider : CodeFixProvider
             return;
         }
 
+        // The fix is invoked from the IDE or the command line, so its title is localized with the UI
+        // culture the user sees the message in.
+        var title = Diagnostics.GetString(nameof(Strings.CodeFix_MarkParameterAsIgnored_Title), CultureInfo.CurrentUICulture);
         context.RegisterCodeFix(
             CodeAction.Create(
-                Title,
+                title,
                 _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(
                     parameter,
                     parameter.WithAttributeLists(parameter.AttributeLists.Add(CreateIgnoreAttributeList()))))),
-                equivalenceKey: Title),
+                equivalenceKey: title),
             context.Diagnostics);
     }
 

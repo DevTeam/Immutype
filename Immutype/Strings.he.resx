@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>הפוך את האיברים ל-init בלבד</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>סמן את הפרמטר ב-[Immutype.Ignore]</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>שיטות ההרחבה נוצרות רק עבור טיפוסים ציבוריים ופנימיים.</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>טיפוס ללא בנאי עם פרמטרים מועתק באמצעות מאתחל אובייקט, ולכן דורש איבר required, init או set.</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>סמן בנאי בתכונה Immutype.Target כדי לבחור בו, או הוסף לטיפוס רשימת פרמטרים מיקומית של record.</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>השיטה שנוצרה קוראת את המאפיין או השדה בעל אותו שם כמו פרמטר הבנאי.</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>טיפוס שאינו נגיש ומסומן בתכונה Immutype.Target מתעלמים ממנו</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>לטיפוס המסומן בתכונה Immutype.Target אין איבר שניתן להגדיר</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>לטיפוס המסומן בתכונה Immutype.Target אין בנאי מתאים</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>לפרמטר של הבנאי אין איבר תואם</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>שיטות ההרחבה אינן נוצרות עבור הטיפוס '{0}' מכיוון שהוא סטטי, פרטי או מוגן</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>שיטות ההרחבה אינן נוצרות עבור הטיפוס '{0}' מכיוון שאין לו שדה או מאפיין שניתן להגדיר</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>שיטות ההרחבה אינן נוצרות עבור הטיפוס '{0}' מכיוון שאין לו בנאי נגיש עם פרמטרים; סמן בנאי בתכונה Immutype.Target כדי לבחור בו</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>לפרמטר '{0}' של הטיפוס '{1}' אין שדה או מאפיין באותו שם, ולכן שיטת ההרחבה קוראת את הערך מהפרמטר עצמו</value>
+    </data>
+</root>

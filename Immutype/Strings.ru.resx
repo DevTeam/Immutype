@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>Сделать члены доступными только для init</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>Отметить параметр атрибутом [Immutype.Ignore]</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>Расширяющие методы создаются только для открытых (public) и внутренних (internal) типов.</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>Тип без конструктора с параметрами копируется через инициализатор объекта, поэтому ему нужен член required, init или set.</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>Отметьте конструктор атрибутом Immutype.Target, чтобы выбрать его, или задайте типу позиционный список параметров записи.</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>Созданный метод читает свойство или поле с тем же именем, что и у параметра конструктора.</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>Недоступный тип, отмеченный атрибутом Immutype.Target, игнорируется</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>У типа, отмеченного атрибутом Immutype.Target, нет члена, доступного для установки</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>У типа, отмеченного атрибутом Immutype.Target, нет подходящего конструктора</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>У параметра конструктора нет соответствующего члена</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>Расширяющие методы не создаются для типа '{0}', так как он статический, закрытый или защищённый</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>Расширяющие методы не создаются для типа '{0}', так как у него нет свойства или поля, доступного для установки</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>Расширяющие методы не создаются для типа '{0}', так как у него нет доступного конструктора с параметрами; отметьте конструктор атрибутом Immutype.Target, чтобы выбрать его</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>У параметра '{0}' типа '{1}' нет свойства или поля с таким же именем, поэтому расширяющий метод читает значение из самого параметра</value>
+    </data>
+</root>

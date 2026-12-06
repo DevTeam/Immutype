@@ -11,8 +11,6 @@ using Microsoft.CodeAnalysis.CodeFixes;
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MakeMembersInitCodeFixProvider))]
 public sealed class MakeMembersInitCodeFixProvider : CodeFixProvider
 {
-    private const string Title = "Make the members init-only";
-
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ImmutableArray.Create(Diagnostics.NoParametersId);
 
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
@@ -40,13 +38,16 @@ public sealed class MakeMembersInitCodeFixProvider : CodeFixProvider
             return;
         }
 
+        // The fix is invoked from the IDE or the command line, so its title is localized with the UI
+        // culture the user sees the message in.
+        var title = Diagnostics.GetString(nameof(Strings.CodeFix_MakeMembersInitOnly_Title), CultureInfo.CurrentUICulture);
         context.RegisterCodeFix(
             CodeAction.Create(
-                Title,
+                title,
                 _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNodes(
                     properties,
                     (property, _) => MakeInitOnly(property)))),
-                equivalenceKey: Title),
+                equivalenceKey: title),
             context.Diagnostics);
     }
 

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>ทำให้สมาชิกเป็นแบบ init เท่านั้น</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>ทำเครื่องหมายพารามิเตอร์ด้วย [Immutype.Ignore]</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>เมธอดส่วนขยายสร้างขึ้นสำหรับชนิดสาธารณะและภายในเท่านั้น</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>ชนิดที่ไม่มีคอนสตรักเตอร์ที่มีพารามิเตอร์จะถูกคัดลอกผ่านตัวเริ่มต้นออบเจ็กต์ จึงต้องมีสมาชิก required, init หรือ set</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>ทำเครื่องหมายคอนสตรักเตอร์ด้วยแอตทริบิวต์ Immutype.Target เพื่อเลือก หรือให้รายการพารามิเตอร์แบบระบุตำแหน่งของเรกคอร์ดแก่ชนิด</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>เมธอดที่สร้างขึ้นอ่านพร็อพเพอร์ตี้หรือฟิลด์ที่มีชื่อเดียวกับพารามิเตอร์ของคอนสตรักเตอร์</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>ชนิดที่เข้าถึงไม่ได้ซึ่งมีแอตทริบิวต์ Immutype.Target จะถูกละเว้น</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>ชนิดที่มีแอตทริบิวต์ Immutype.Target ไม่มีสมาชิกที่ตั้งค่าได้</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>ชนิดที่มีแอตทริบิวต์ Immutype.Target ไม่มีคอนสตรักเตอร์ที่เหมาะสม</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>พารามิเตอร์ของคอนสตรักเตอร์ไม่มีสมาชิกที่ตรงกัน</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>ไม่สร้างเมธอดส่วนขยายสำหรับชนิด '{0}' เนื่องจากเป็นแบบคงที่ ส่วนตัว หรือถูกป้องกัน</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>ไม่สร้างเมธอดส่วนขยายสำหรับชนิด '{0}' เนื่องจากไม่มีฟิลด์หรือพร็อพเพอร์ตี้ที่ตั้งค่าได้</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>ไม่สร้างเมธอดส่วนขยายสำหรับชนิด '{0}' เนื่องจากไม่มีคอนสตรักเตอร์ที่เข้าถึงได้และมีพารามิเตอร์ ให้ทำเครื่องหมายคอนสตรักเตอร์ด้วยแอตทริบิวต์ Immutype.Target เพื่อเลือก</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>พารามิเตอร์ '{0}' ของชนิด '{1}' ไม่มีฟิลด์หรือพร็อพเพอร์ตี้ชื่อเดียวกัน เมธอดส่วนขยายจึงอ่านค่าจากพารามิเตอร์เอง</value>
+    </data>
+</root>

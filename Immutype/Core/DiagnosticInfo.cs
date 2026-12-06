@@ -13,10 +13,18 @@ internal readonly record struct LocationInfo(string FilePath, TextSpan TextSpan,
     }
 }
 
-internal sealed record DiagnosticInfo(string Id, string Message, LocationInfo? Location)
+// The message is kept as the key of a resource and its arguments, so it is localized in the output
+// step instead of freezing the text of the transform, which is cached between the runs.
+internal sealed record DiagnosticInfo(string Id, string MessageKey, EquatableArray<string> Args, LocationInfo? Location)
 {
-    public Diagnostic ToDiagnostic() =>
-        Diagnostic.Create(Diagnostics.GetDescriptor(Id), Location?.ToLocation(), Message);
+    public string GetMessage(CultureInfo culture) =>
+        Diagnostics.Format(MessageKey, culture, Args.Values);
+
+    public Diagnostic ToDiagnostic(CultureInfo culture) =>
+        Diagnostic.Create(
+            Diagnostics.GetDescriptor(Id, culture),
+            Location?.ToLocation(),
+            GetMessage(culture));
 }
 
 // The result of the type transform: either the model to generate or the reasons why nothing was generated.
@@ -26,6 +34,8 @@ internal sealed record TypeSpecResult(TypeSpec? Spec, EquatableArray<DiagnosticI
 
     public static TypeSpecResult Empty { get; } = new(null, EquatableArray<DiagnosticInfo>.Empty);
 
-    public static TypeSpecResult FromDiagnostic(string id, string message, SyntaxNode node) =>
-        new(null, new EquatableArray<DiagnosticInfo>([new DiagnosticInfo(id, message, LocationInfo.Create(node))]));
+    public static TypeSpecResult FromDiagnostic(string id, string messageKey, SyntaxNode node, params string[] args) =>
+        new(null, new EquatableArray<DiagnosticInfo>([
+            new DiagnosticInfo(id, messageKey, new EquatableArray<string>(args), LocationInfo.Create(node))
+        ]));
 }

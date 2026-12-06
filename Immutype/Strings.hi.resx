@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>सदस्यों को केवल init बनाएँ</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>पैरामीटर पर [Immutype.Ignore] लगाएँ</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>एक्सटेंशन विधियाँ केवल सार्वजनिक और आंतरिक प्रकारों के लिए बनाई जाती हैं।</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>बिना पैरामीटर वाले कंस्ट्रक्टर का प्रकार ऑब्जेक्ट इनिशियलाइज़र से कॉपी किया जाता है, इसलिए उसे required, init या set सदस्य चाहिए।</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>इसे चुनने के लिए किसी कंस्ट्रक्टर पर Immutype.Target विशेषता लगाएँ, या प्रकार को रिकॉर्ड की स्थितीय पैरामीटर सूची दें।</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>बनाई गई विधि वह गुण या फ़ील्ड पढ़ती है जिसका नाम कंस्ट्रक्टर पैरामीटर के समान है।</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>Immutype.Target विशेषता वाला असुलभ प्रकार अनदेखा किया जाता है</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>Immutype.Target विशेषता वाले प्रकार में सेट करने योग्य सदस्य नहीं है</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>Immutype.Target विशेषता वाले प्रकार में उपयुक्त कंस्ट्रक्टर नहीं है</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>कंस्ट्रक्टर पैरामीटर का कोई मेल खाता सदस्य नहीं है</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>प्रकार '{0}' के लिए एक्सटेंशन विधियाँ नहीं बनाई जाती हैं क्योंकि यह स्थिर, निजी या सुरक्षित है</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>प्रकार '{0}' के लिए एक्सटेंशन विधियाँ नहीं बनाई जाती हैं क्योंकि इसमें कोई सेट करने योग्य फ़ील्ड या गुण नहीं है</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>प्रकार '{0}' के लिए एक्सटेंशन विधियाँ नहीं बनाई जाती हैं क्योंकि इसमें पैरामीटर वाला सुलभ कंस्ट्रक्टर नहीं है; इसे चुनने के लिए किसी कंस्ट्रक्टर पर Immutype.Target विशेषता लगाएँ</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>प्रकार '{1}' के पैरामीटर '{0}' का उसी नाम का कोई फ़ील्ड या गुण नहीं है, इसलिए एक्सटेंशन विधि मान स्वयं पैरामीटर से पढ़ती है</value>
+    </data>
+</root>

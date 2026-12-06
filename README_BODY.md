@@ -121,6 +121,16 @@ When nothing is generated, the generator explains why with a warning. The most c
 | IMM0003 | The type has no constructor with parameters and no settable member | Make the members `init`-only |
 | IMM0004 | A constructor parameter has no property or field with the same name | Mark the parameter with `[Immutype.Ignore]` |
 
+The text of the messages is localized. English, Russian, German, Spanish, French, Italian, Portuguese, Chinese, Japanese, Korean, Hindi, Bengali, Thai, Vietnamese, Indonesian, Arabic and Hebrew are available. The language follows the UI culture of the compiler by default, and the `ImmutypeCulture` property sets it explicitly, so the text does not depend on the culture of the build machine:
+
+```xml
+<PropertyGroup>
+  <ImmutypeCulture>ru</ImmutypeCulture>
+</PropertyGroup>
+```
+
+An unknown culture falls back to English. The diagnostics reference and the full list of options are in the [README](README.md).
+
 ## Compatibility
 
 ### Using the NuGet package

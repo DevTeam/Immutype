@@ -20,12 +20,35 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <CompilerVisibleProperty Include="ImmutypeAPI"/>
+        <CompilerVisibleProperty Include="ImmutypeCulture"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <EmbeddedResource Include="Components\Contracts.g.cs" />
         <Compile Remove="Components\Contracts.g.cs" />
     </ItemGroup>
 
+    <!-- The messages are looked up per culture, so every translation ships as a satellite assembly
+         next to the analyzer, in a subfolder named after the culture. -->
+    <ItemGroup>
+        <EmbeddedResource Update="Strings.resx">
+            <Generator>ResXFileCodeGenerator</Generator>
+            <LastGenOutput>Strings.Designer.cs</LastGenOutput>
+        </EmbeddedResource>
+        <EmbeddedResource Update="Strings.*.resx">
+            <DependentUpon>Strings.resx</DependentUpon>
+        </EmbeddedResource>
+        <Compile Update="Strings.Designer.cs">
+            <DesignTime>True</DesignTime>
+            <AutoGen>True</AutoGen>
+            <DependentUpon>Strings.resx</DependentUpon>
+        </Compile>
+    </ItemGroup>
+
     <ItemGroup>
         <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/roslyn$(AnalyzerRoslynVersion)/cs" Visible="false" />
+        <None Include="$(OutputPath)\**\$(AssemblyName).resources.dll" Pack="true" PackagePath="analyzers/dotnet/roslyn$(AnalyzerRoslynVersion)/cs" Visible="false" />
     </ItemGroup>
 
     <ItemGroup>

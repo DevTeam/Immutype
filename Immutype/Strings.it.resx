@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="CodeFix_MakeMembersInitOnly_Title" xml:space="preserve">
+        <value>Rendi i membri init-only</value>
+    </data>
+    <data name="CodeFix_MarkParameterAsIgnored_Title" xml:space="preserve">
+        <value>Contrassegna il parametro con [Immutype.Ignore]</value>
+    </data>
+    <data name="Description_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>I metodi di estensione vengono generati solo per i tipi pubblici e interni.</value>
+    </data>
+    <data name="Description_NoSettableMember" xml:space="preserve">
+        <value>Un tipo senza costruttore con parametri viene copiato tramite un inizializzatore di oggetto, quindi richiede un membro required, init o set.</value>
+    </data>
+    <data name="Description_NoSuitableConstructor" xml:space="preserve">
+        <value>Contrassegnare un costruttore con l'attributo Immutype.Target per sceglierlo oppure fornire al tipo un elenco di parametri posizionali del record.</value>
+    </data>
+    <data name="Description_ParameterWithoutMember" xml:space="preserve">
+        <value>Il metodo generato legge la proprietà o il campo con lo stesso nome del parametro del costruttore.</value>
+    </data>
+    <data name="Title_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>Un tipo inaccessibile contrassegnato con l'attributo Immutype.Target viene ignorato</value>
+    </data>
+    <data name="Title_NoSettableMember" xml:space="preserve">
+        <value>Un tipo contrassegnato con l'attributo Immutype.Target non ha membri impostabili</value>
+    </data>
+    <data name="Title_NoSuitableConstructor" xml:space="preserve">
+        <value>Un tipo contrassegnato con l'attributo Immutype.Target non ha un costruttore adatto</value>
+    </data>
+    <data name="Title_ParameterWithoutMember" xml:space="preserve">
+        <value>Un parametro del costruttore non ha un membro corrispondente</value>
+    </data>
+    <data name="Warning_InaccessibleTypeIgnored" xml:space="preserve">
+        <value>I metodi di estensione non vengono generati per il tipo '{0}' perché è statico, privato o protetto</value>
+    </data>
+    <data name="Warning_NoSettableMember" xml:space="preserve">
+        <value>I metodi di estensione non vengono generati per il tipo '{0}' perché non ha campi o proprietà impostabili</value>
+    </data>
+    <data name="Warning_NoSuitableConstructor" xml:space="preserve">
+        <value>I metodi di estensione non vengono generati per il tipo '{0}' perché non dispone di un costruttore accessibile con parametri; contrassegnare un costruttore con l'attributo Immutype.Target per sceglierlo</value>
+    </data>
+    <data name="Warning_ParameterWithoutMember" xml:space="preserve">
+        <value>Il parametro '{0}' del tipo '{1}' non ha campi o proprietà con lo stesso nome, quindi il metodo di estensione legge il valore dal parametro stesso</value>
+    </data>
+</root>

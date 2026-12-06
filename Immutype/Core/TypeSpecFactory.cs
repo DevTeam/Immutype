@@ -68,8 +68,9 @@ internal sealed class TypeSpecFactory(
 
             return TypeSpecResult.FromDiagnostic(
                 Diagnostics.NoParametersId,
-                $"The extension methods are not generated for the type '{main.Identifier.Text}' because it has no accessible constructor with parameters; mark a constructor with the Immutype.Target attribute to choose it",
-                main);
+                nameof(Strings.Warning_NoSuitableConstructor),
+                main,
+                main.Identifier.Text);
         }
 
         var namespaces = main.Ancestors().OfType<NamespaceType>().Reverse().ToArray();
@@ -160,7 +161,8 @@ internal sealed class TypeSpecFactory(
                 {
                     diagnostics.Add(new DiagnosticInfo(
                         Diagnostics.ParameterWithoutMemberId,
-                        $"The parameter '{parameterName}' of the type '{name}' has no property or field with the same name, so the extension method reads the value from the parameter itself",
+                        nameof(Strings.Warning_ParameterWithoutMember),
+                        new EquatableArray<string>([parameterName, name]),
                         LocationInfo.Create(parameter)));
                 }
 
@@ -205,8 +207,9 @@ internal sealed class TypeSpecFactory(
         {
             return TypeSpecResult.FromDiagnostic(
                 Diagnostics.InaccessibleTypeIgnoredId,
-                $"The extension methods are not generated for the type '{syntax.Identifier.Text}' because it is static, private or protected",
-                syntax);
+                nameof(Strings.Warning_InaccessibleTypeIgnored),
+                syntax,
+                syntax.Identifier.Text);
         }
 
         return null;
@@ -324,7 +327,8 @@ internal sealed class TypeSpecFactory(
         {
             diagnostics.Add(new DiagnosticInfo(
                 Diagnostics.NoParametersId,
-                $"The extension methods are not generated for the type '{name}' because it has no settable member",
+                nameof(Strings.Warning_NoSettableMember),
+                new EquatableArray<string>([name]),
                 LocationInfo.Create(properties[0])));
         }
 
