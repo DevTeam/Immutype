@@ -26,16 +26,29 @@ internal sealed record MethodContext(
     public string MemberAccess => IsUnion ? $"{Extensions.Spec.ReceiverName}.Value" : Extensions.MemberArguments[Index];
 
     public string CreateCopy(string replacement) =>
+        CreateCopyWith([(Index, replacement)]);
+
+    public string CreateCopyWith(IReadOnlyList<(int Index, string Value)> replacements) =>
         Extensions.Spec.CopyStrategy switch
         {
-            CopyStrategy.With => $"{Extensions.Spec.ReceiverName} with {{ {Parameter.MemberName} = {replacement} }}",
+            CopyStrategy.With => $"{Extensions.Spec.ReceiverName} with {{ {string.Join(", ", replacements.Select(replacement => $"{Extensions.Spec.Parameters[replacement.Index].MemberName} = {replacement.Value}"))} }}",
             CopyStrategy.Initializer => $"new {Extensions.Spec.FullTargetType} {{ "
                 + string.Join(", ", Extensions.Spec.Parameters.Values
-                    .Where(parameter => !parameter.IsIgnored)
-                    .Select(parameter => parameter.Index == Index
-                        ? $"{parameter.MemberName} = {replacement}"
-                        : $"{parameter.MemberName} = {parameter.Member}"))
+                    .Select(parameter => $"{parameter.MemberName} = {Find(replacements, parameter.Index) ?? parameter.Member}"))
                 + " }",
-            _ => $"new {Extensions.Spec.FullTargetType}({string.Join(", ", Extensions.MemberArguments.Select((argument, index) => index == Index ? replacement : argument))})"
+            _ => $"new {Extensions.Spec.FullTargetType}({string.Join(", ", Extensions.MemberArguments.Select((argument, index) => Find(replacements, index) ?? argument))})"
         };
+
+    private static string? Find(IReadOnlyList<(int Index, string Value)> replacements, int index)
+    {
+        foreach (var replacement in replacements)
+        {
+            if (replacement.Index == index)
+            {
+                return replacement.Value;
+            }
+        }
+
+        return null;
+    }
 }
