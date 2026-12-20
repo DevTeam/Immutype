@@ -30,7 +30,7 @@ public class OptionsTests
     }
 
     [Fact]
-    public void ShouldSkipIgnoredParameters()
+    public void ShouldSkipAnIgnoredMember()
     {
         // Given
         const string statements = "System.Console.WriteLine(new Rec(33, 44).WithVal(99));";
@@ -54,6 +54,72 @@ public class OptionsTests
         output.ShouldBe(["Rec { val = 99, hidden = 44 }"], generatedCode);
         generatedCode.ShouldContain("WithVal");
         generatedCode.ShouldNotContain("WithHidden");
+    }
+
+    [Fact]
+    public void ShouldSkipAnIgnoredPropertyOfAnInitializerCopy()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(new Rec { Age = 33, Name = \"John\" }.WithAge(99));";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using Immutype;
+
+                         [Target]
+                         public class Rec
+                         {
+                             public int Age { get; init; }
+
+                             [Ignore]
+                             public string Name { get; init; } = string.Empty;
+                         }
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["Sample.Rec"], generatedCode);
+        generatedCode.ShouldContain("WithAge");
+        generatedCode.ShouldNotContain("WithName");
+        generatedCode.ShouldContain("new global::Sample.Rec { Age = age }");
+    }
+
+    [Fact]
+    public void ShouldSkipSetMembersWhenDisabled()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(new Rec { Age = 33, Name = \"John\" }.WithName(\"Bob\").Name);";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using Immutype;
+
+                         [Target(Setters = false)]
+                         public class Rec
+                         {
+                             public int Age { get; set; }
+
+                             public string Name { get; init; } = string.Empty;
+                         }
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["Bob"], generatedCode);
+        generatedCode.ShouldContain("WithName");
+        generatedCode.ShouldNotContain("WithAge");
     }
 
     [Fact]

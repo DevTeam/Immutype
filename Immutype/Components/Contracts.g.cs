@@ -29,10 +29,13 @@ namespace Immutype
 
         // Throws ArgumentNullException for a null receiver and null reference arguments.
         public bool NullGuard { get; set; } = true;
+
+        // Includes set members when a class is copied through an object initializer; set to false to keep only required and init members.
+        public bool Setters { get; set; } = true;
     }
 
-    // Excludes a constructor parameter from the generated methods.
-    [AttributeUsage(AttributeTargets.Parameter, Inherited = false)]
+    // Excludes a constructor parameter or a member from the generated methods.
+    [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.Field, Inherited = false)]
     public class IgnoreAttribute: Attribute { }
 }
 

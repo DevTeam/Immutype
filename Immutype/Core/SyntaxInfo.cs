@@ -27,6 +27,40 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
             .Any(name => name.ToString() is "Ignore" or "IgnoreAttribute");
 
+    public bool HasIgnoreAttribute(MemberDeclarationSyntax member) =>
+        member.AttributeLists
+            .SelectMany(list => list.Attributes)
+            .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
+            .Any(name => name.ToString() is "Ignore" or "IgnoreAttribute");
+
+    public bool IsMemberIgnored(IReadOnlyList<TypeDeclarationSyntax> parts, string memberName, Compilation compilation)
+    {
+        // A property of a positional record may carry [property: Ignore], which is not visible in
+        // the syntax of the parameter, so the symbol attributes are checked as well.
+        if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is INamedTypeSymbol symbol)
+        {
+            var member = symbol.GetMembers(memberName).FirstOrDefault();
+            if (member != null && member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "Ignore" or "IgnoreAttribute"))
+            {
+                return true;
+            }
+        }
+
+        foreach (var member in parts.SelectMany(part => part.Members))
+        {
+            switch (member)
+            {
+                case PropertyDeclarationSyntax property when property.Identifier.ValueText == memberName && HasIgnoreAttribute(property):
+                    return true;
+
+                case FieldDeclarationSyntax field when field.Declaration.Variables.Any(variable => variable.Identifier.ValueText == memberName) && HasIgnoreAttribute(field):
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     public bool IsAccessible(IEnumerable<SyntaxToken> modifiers) =>
         !modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword)
             || modifier.IsKind(SyntaxKind.PrivateKeyword)
@@ -131,6 +165,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
                     "Pure" => options with { Pure = value },
                     "Inline" => options with { Inline = value },
                     "NullGuard" => options with { NullGuard = value },
+                    "Setters" => options with { Setters = value },
                     "Prefix" => options with { Prefix = argument.Expression is LiteralExpressionSyntax literal ? literal.Token.ValueText : options.Prefix },
                     _ => options
                 };

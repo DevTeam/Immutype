@@ -8,7 +8,8 @@ internal sealed record TargetOptions(
     string Prefix,
     bool Pure,
     bool Inline,
-    bool NullGuard)
+    bool NullGuard,
+    bool Setters)
 {
-    public static readonly TargetOptions Default = new(true, true, true, "With", true, true, true);
+    public static readonly TargetOptions Default = new(true, true, true, "With", true, true, true, true);
 }

@@ -55,7 +55,7 @@ internal sealed class TypeSpecFactory(
         // A class without any constructor is copied through an object initializer, so its settable
         // members, including the `required` and `init` ones, become the parameters of the methods.
         var properties = parameters == null && unionCases == null && copyStrategy == CopyStrategy.Initializer
-            ? GetInitializerProperties(parts).ToArray()
+            ? GetInitializerProperties(parts, syntaxInfo.GetOptions(parts).Setters, compilation, syntaxInfo).ToArray()
             : null;
 
         if (parameters == null && unionCases == null && properties is not { Length: > 0 })
@@ -155,7 +155,8 @@ internal sealed class TypeSpecFactory(
                 }
 
                 var parameterName = parameter.Identifier.ValueText;
-                var isIgnored = syntaxInfo.HasIgnoreAttribute(parameter);
+                var isIgnored = syntaxInfo.HasIgnoreAttribute(parameter)
+                                || syntaxInfo.IsMemberIgnored(parts, syntaxInfo.GetMemberName(parts, parameter.Identifier, compilation), compilation);
                 var memberName = syntaxInfo.GetMemberName(parts, parameter.Identifier, compilation);
                 if (!isIgnored && memberName == parameter.Identifier.Text && !HasMember(parts, parameterName))
                 {
@@ -275,12 +276,18 @@ internal sealed class TypeSpecFactory(
             : parts;
     }
 
-    private static IEnumerable<PropertyDeclarationSyntax> GetInitializerProperties(IReadOnlyList<TypeDeclarationSyntax> parts) =>
+    private static IEnumerable<PropertyDeclarationSyntax> GetInitializerProperties(
+        IReadOnlyList<TypeDeclarationSyntax> parts,
+        bool setters,
+        Compilation compilation,
+        ISyntaxInfo syntaxInfo) =>
         from part in parts
         from property in part.Members.OfType<PropertyDeclarationSyntax>()
         where !property.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword))
         where property.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.RequiredKeyword))
-              || property.AccessorList?.Accessors.Any(accessor => accessor.Keyword.IsKind(SyntaxKind.InitKeyword) || accessor.Keyword.IsKind(SyntaxKind.SetKeyword)) == true
+              || property.AccessorList?.Accessors.Any(accessor => accessor.Keyword.IsKind(SyntaxKind.InitKeyword)
+                  || setters && accessor.Keyword.IsKind(SyntaxKind.SetKeyword)) == true
+        where !syntaxInfo.IsMemberIgnored(parts, property.Identifier.ValueText, compilation)
         select property;
 
     private ParameterSpec[] BuildPropertyParameters(
