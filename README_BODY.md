@@ -44,6 +44,8 @@ For instance, for the type Foo for the constructor parameter *__values__* of typ
 - ```Foo RemoveValues(this Foo it, params int[] values)``` - to remove one occurrence of every given value
 - ```Foo RemoveValues(this Foo it, IEnumerable<int> values)``` - to remove one occurrence of every given value
 - ```Foo RemoveAllValues(this Foo it, params int[] values)``` - to remove all occurrences of every given value
+- ```Foo RemoveAllValuesWhere(this Foo it, Func<int, bool> values)``` - to remove all values matching a predicate
+- ```Foo MapValues(this Foo it, Func<int, int> values)``` - to map every value by a function
 - ```Foo InsertValues(this Foo it, int index, int value)``` - to insert a value at the position
 - ```Foo ReplaceValues(this Foo it, int oldValue, int newValue)``` - to replace all occurrences of a value
 - ```Foo ClearValues(this Foo it)``` - to clear all values
@@ -53,6 +55,10 @@ For the type Foo for the constructor parameter *__value__* of other types, like 
 - ```Foo WithValue(this Foo it, int value)``` - to replace a value by the new one
 - ```Foo UpdateValue(this Foo it, Func<int, int> value)``` - to replace a value by the result of the function applied to the current one
 - ```Foo WithDefaultValue(this Foo it)``` - to replace a value by the default value *__99__*
+
+For every type marked with `[Immutype.Target]` that has at least one parameter with a default value, a single method resets all such parameters at once:
+
+- ```Foo WithDefaults(this Foo it)``` - to replace every parameter with a default value by its default value
 
 The extensions methods above are generating automatically for each ```public``` or ```internal``` type, like *__Foo__* marked by the attribute ```[Immutype.Target]``` in the static class named as *__FooExtensions__*. This generated class *__FooExtensions__* is static, has the same accessibility level and the same namespace like a target class *__Foo__*. A nested type is supported too: for the type *__Outer.Inner__* the methods are generated in the static class *__OuterInnerExtensions__* placed in the namespace of *__Outer__*. Each generated static extension method has two attributes:
 - ```[MethodImpl(MethodImplOptions.AggressiveInlining)]``` - to encourage inlining
@@ -69,24 +75,33 @@ Immutype supports nullable reference and value types. It generates collection op
 - ```ICollection<T>```
 - ```HashSet<T>```
 - ```ISet<T>```
+- ```IReadOnlySet<T>```
 - ```Queue<T>```
 - ```Stack<T>```
 - ```ImmutableList<T>```
 - ```IImmutableList<T>```
 - ```ImmutableArray<T>```
+- ```ImmutableHashSet<T>```
+- ```IImmutableSet<T>```
+- ```ImmutableSortedSet<T>```
 - ```ImmutableQueue<T>```
 - ```IImmutableQueue<T>```
 - ```ImmutableStack<T>```
 - ```IImmutableStack<T>```
+- ```FrozenSet<T>```
 
 For a dictionary parameter the generated methods work with key/value pairs, so a caller writes `AddItems(("math", 5))` instead of building a whole dictionary. A pair with an existing key replaces its value.
 
 - ```Foo WithItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to replace all pairs
+- ```Foo WithItems(this Foo it, IEnumerable<(TKey Key, TValue Value)> items)``` - to replace all pairs from a sequence
 - ```Foo AddItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to add pairs
+- ```Foo AddItems(this Foo it, IEnumerable<(TKey Key, TValue Value)> items)``` - to add pairs from a sequence
+- ```Foo UpdateItems(this Foo it, TKey key, Func<TValue, TValue> value)``` - to replace the value of the key by the result of the function applied to the current one; throws `KeyNotFoundException` when the key is missing
 - ```Foo RemoveItemsKeys(this Foo it, params TKey[] items)``` - to remove pairs by their keys
+- ```Foo RemoveItemsKeys(this Foo it, IEnumerable<TKey> items)``` - to remove pairs by their keys from a sequence
 - ```Foo ClearItems(this Foo it)``` - to clear all pairs
 
-These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
+These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>`, `ImmutableSortedDictionary<TKey, TValue>`, `ConcurrentDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
 
 ## Options
 
@@ -94,21 +109,34 @@ The `[Immutype.Target]` attribute changes what is generated. Every property keep
 
 | Property | Default | Effect |
 | --- | --- | --- |
-| `Collections` | `true` | Generates the `Add`, `Remove`, `RemoveAll`, `Insert` and `Replace` methods for collections |
+| `Collections` | `true` | Generates the `Add`, `Remove`, `RemoveAll`, `RemoveAllWhere`, `Map`, `Insert` and `Replace` methods for collections and dictionaries |
 | `Clear` | `true` | Generates the `Clear` and `WithDefault` methods |
-| `Defaults` | `true` | Generates the `WithDefault` methods for parameters that have a default value |
+| `Defaults` | `true` | Generates the `WithDefault` methods for parameters that have a default value and the `WithDefaults` method |
 | `Prefix` | `"With"` | The prefix of the setter methods, for example `[Target(Prefix = "Set")]` gives `SetName` |
 | `Pure` | `true` | Marks the generated methods with `[Pure]`; set to `false` when a member getter has side effects |
 | `Inline` | `true` | Adds `MethodImplOptions.AggressiveInlining` to the generated methods |
 | `NullGuard` | `true` | Throws `ArgumentNullException` for a null receiver and null reference arguments |
+| `Setters` | `true` | Includes `set` members when a class without a constructor is copied through an object initializer; set to `false` to keep only `required` and `init` members |
+| `Builder` | `false` | Generates a `ToBuilder` method and a builder class to apply several changes in one copy |
 
-A constructor parameter marked with `[Immutype.Ignore]` keeps its value and gets no generated method.
+When a constructor parameter or a property is marked with `[Immutype.Ignore]`, it keeps its value and gets no generated method.
 
 ```csharp
 [Immutype.Target(Prefix = "Set")]
 public record Person(string Name, [Immutype.Ignore] string Cache);
 
 person.SetName("Bob");
+```
+
+With `Builder = true` the type gets a `ToBuilder` method and a builder class, which collects changes and creates a single copy on `Build`:
+
+```csharp
+[Immutype.Target(Builder = true)]
+public record Person(string Name, int Age = 0);
+
+var builder = person.ToBuilder();
+builder.Age = 16;
+var updated = builder.Build();
 ```
 
 ## Diagnostics
