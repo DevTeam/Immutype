@@ -99,6 +99,33 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
                 code.AppendLine($"return {context.CreateCopy(copiedItems)};");
             }, $"{elementType} __oldValue, {elementType} __newValue",
                 $"<c>__oldValue</c> to be replaced by <c>__newValue</c> in the copy of the instance.");
+
+            // The predicate and mapper operations work on the normalized list, so a nullable or
+            // immutable sequence is materialized once before the change.
+            var predicateType = $"global::System.Func<{elementType}, bool>";
+            writer.WriteBody(context, $"RemoveAll{name}Where", $"Remove items matching a predicate from <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine($"__items.RemoveAll(__item => {context.ArgumentName}(__item));");
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, $"{predicateType} {context.ArgumentName}",
+                $"The predicate that selects the <c>{name}</c> items to be removed.", predicateType);
+
+            var mapperType = $"global::System.Func<{elementType}, {elementType}>";
+            writer.WriteBody(context, $"Map{name}", $"Map every item of <c>{name}</c>.", code =>
+            {
+                code.AppendLine($"var __items = {contraction};");
+                code.AppendLine("for (var __index = 0; __index < __items.Count; __index++)");
+                using (code.Block())
+                {
+                    code.AppendLine($"__items[__index] = {context.ArgumentName}(__items[__index]);");
+                }
+
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(copiedItems)};");
+            }, $"{mapperType} {context.ArgumentName}",
+                $"The function that maps every <c>{name}</c> item to a new one.", mapperType);
         }
     }
 }
