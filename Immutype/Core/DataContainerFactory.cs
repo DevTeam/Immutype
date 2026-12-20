@@ -45,6 +45,8 @@ internal sealed class DataContainerFactory : IDataContainerFactory
             "System.Collections.Generic.Dictionary`2" or "System.Collections.Generic.IDictionary`2"
                 or "System.Collections.Generic.IReadOnlyDictionary`2" => "Dictionary",
             "System.Collections.Immutable.ImmutableDictionary`2" or "System.Collections.Immutable.IImmutableDictionary`2" => "ImmutableDictionary",
+            "System.Collections.Immutable.ImmutableSortedDictionary`2" => "ImmutableSortedDictionary",
+            "System.Collections.Concurrent.ConcurrentDictionary`2" => "ConcurrentDictionary",
             "System.Collections.Frozen.FrozenDictionary`2" => "FrozenDictionary",
             _ => null
         };
@@ -93,7 +95,8 @@ internal sealed class DataContainerFactory : IDataContainerFactory
                 or "List" or "IEnumerable" or "IReadOnlyCollection" or "IReadOnlyList" or "ICollection" or "IList" =>
                 element => new CollectionType(element, "List", false),
             "System.Collections.Generic.HashSet`1" or "System.Collections.Generic.ISet`1"
-                or "HashSet" or "ISet" =>
+                or "System.Collections.Generic.IReadOnlySet`1"
+                or "HashSet" or "ISet" or "IReadOnlySet" =>
                 element => new CollectionType(element, "HashSet", false),
             "System.Collections.Generic.Queue`1" or "Queue" => element => new CollectionType(element, "Queue", false),
             "System.Collections.Generic.Stack`1" or "Stack" => element => new CollectionType(element, "Stack", false),
@@ -102,6 +105,14 @@ internal sealed class DataContainerFactory : IDataContainerFactory
                 element => new CollectionType(element, "ImmutableList", true),
             "System.Collections.Immutable.ImmutableArray`1" or "ImmutableArray" =>
                 element => new CollectionType(element, "ImmutableArray", true),
+            "System.Collections.Immutable.ImmutableHashSet`1" or "System.Collections.Immutable.IImmutableSet`1"
+                or "ImmutableHashSet" or "IImmutableSet" =>
+                element => new CollectionType(element, "ImmutableHashSet", true),
+            "System.Collections.Immutable.ImmutableSortedSet`1"
+                or "ImmutableSortedSet" =>
+                element => new CollectionType(element, "ImmutableSortedSet", true),
+            "System.Collections.Frozen.FrozenSet`1" or "FrozenSet" =>
+                element => new CollectionType(element, "FrozenSet", true),
             "System.Collections.Immutable.ImmutableQueue`1" or "System.Collections.Immutable.IImmutableQueue`1"
                 or "ImmutableQueue" or "IImmutableQueue" =>
                 element => new CollectionType(element, "ImmutableQueue", true),

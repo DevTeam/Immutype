@@ -1,4 +1,4 @@
-﻿// ReSharper disable StringLiteralTypo
+// ReSharper disable StringLiteralTypo
 namespace Immutype.Tests.Integration;
 
 using System.Collections.Generic;
@@ -21,6 +21,7 @@ public static class TestExtensions
                 MetadataReference.CreateFromFile(GetSystemAssemblyPathByName("System.Runtime.dll")),
                 MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(List<object>).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(System.Collections.Concurrent.ConcurrentDictionary<object, object>).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(ImmutableList<object>).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(SortedSet<object>).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(Console).Assembly.Location),

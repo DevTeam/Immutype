@@ -130,6 +130,115 @@ public class SequenceTests
     }
 
     [Fact]
+    public void ShouldKeepAnImmutableHashSet()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(string.Join(',', new Rec(ImmutableHashSet.Create(1, 2)).AddVals(2, 3).RemoveVals(1).vals.OrderBy(val => val)));";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Linq;
+                         using System.Collections.Immutable;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableHashSet<int> vals);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["2,3"], generatedCode);
+        generatedCode.ShouldContain("ImmutableHashSet.CreateRange<int>");
+    }
+
+    [Fact]
+    public void ShouldKeepAnImmutableSortedSet()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(string.Join(',', new Rec(ImmutableSortedSet.Create(3, 1)).AddVals(2).vals));";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Immutable;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableSortedSet<int> vals);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["1,2,3"], generatedCode);
+        generatedCode.ShouldContain("ImmutableSortedSet.CreateRange<int>");
+    }
+
+    [Fact]
+    public void ShouldKeepAFrozenSet()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(new Rec(System.Collections.Frozen.FrozenSet.ToFrozenSet(new[] {1, 2})).AddVals(3).vals.Count);";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Frozen;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(FrozenSet<int> vals);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["3"], generatedCode);
+        generatedCode.ShouldContain("FrozenSet.ToFrozenSet<int>");
+    }
+
+    [Fact]
+    public void ShouldKeepAReadOnlySet()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(new Rec(new System.Collections.Generic.HashSet<string> {\"a\"}).AddVals(\"b\").vals.Count);";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(IReadOnlySet<string> vals);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["2"], generatedCode);
+        generatedCode.ShouldContain("AddVals");
+    }
+
+    [Fact]
     public void ShouldNotChangeTheOriginalInstance()
     {
         // Given

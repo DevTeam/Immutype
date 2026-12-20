@@ -14,48 +14,88 @@ internal sealed class MethodDictionaryFactory(IMethodWriter writer) : IMethodFac
         var name = context.Name;
         var argumentName = context.ArgumentName;
         var pairsType = dictionary.PairsType;
+        var pairsSequenceType = dictionary.PairsSequenceType;
         var current = dictionary.OrEmpty(context.MemberAccess, context.Parameter.IsNullable);
         var local = $"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>({current});";
         var copy = context.CreateCopy(dictionary.Target("__items"));
 
         // A dictionary has unique keys, so a pair with an existing key replaces its value.
-        writer.WriteBody(context, $"With{name}", $"Set <c>{name}</c>.", code =>
-        {
-            code.AppendLine($"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>();");
-            WritePairs(code, argumentName);
-            code.AppendLine();
-            code.AppendLine($"return {context.CreateCopy(dictionary.Target("__items"))};");
-        }, $"params {pairsType} {argumentName}",
-            $"<c>{name}</c> pairs to be set into the copy of the instance.", pairsType);
+        WritePairsMethod("With", pairsType);
+        WritePairsMethod("With", pairsSequenceType);
 
-        writer.WriteBody(context, $"Add{name}", $"Add <c>{name}</c>.", code =>
-        {
-            code.AppendLine(local);
-            WritePairs(code, argumentName);
-            code.AppendLine();
-            code.AppendLine($"return {context.CreateCopy(dictionary.Target("__items"))};");
-        }, $"params {pairsType} {argumentName}",
-            $"<c>{name}</c> pairs to be added to the copy of the instance.", pairsType);
+        WritePairsMethod("Add", pairsType);
+        WritePairsMethod("Add", pairsSequenceType);
 
-        writer.WriteBody(context, $"Remove{name}Keys", $"Remove keys from <c>{name}</c>.", code =>
+        // The pair with a missing key has no current value to pass to the function, so the method
+        // follows the indexer of a dictionary and throws KeyNotFoundException.
+        var updateType = $"global::System.Func<{dictionary.ValueType}, {dictionary.ValueType}>";
+        writer.WriteBody(context, $"Update{name}", $"Update a value of <c>{name}</c>.", code =>
         {
-            code.AppendLine(local);
-            code.AppendLine($"foreach (var __key in {argumentName})");
-            using (code.Block())
+            if (context.Extensions.Spec.Options.NullGuard)
             {
-                code.AppendLine("__items.Remove(__key);");
+                code.AppendLine($"if (__value == default({updateType}))");
+                using (code.Block())
+                {
+                    code.AppendLine("throw new global::System.ArgumentNullException(\"__value\");");
+                }
+
+                code.AppendLine();
             }
 
+            code.AppendLine(local);
+            code.AppendLine("__items[__key] = __value(__items[__key]);");
             code.AppendLine();
             code.AppendLine($"return {copy};");
-        }, $"params {dictionary.KeyType}[] {argumentName}",
-            $"The keys of <c>{name}</c> to be removed from the instance copy.");
+        }, $"{dictionary.KeyType} __key, {updateType} __value",
+            $"The key of a <c>{name}</c> pair whose value is updated by <c>__value</c>.");
+
+        WriteRemoveKeys(paramsKeys: true);
+        WriteRemoveKeys(paramsKeys: false);
 
         if (context.Extensions.Spec.Options.Clear)
         {
             writer.Write(context, $"Clear{name}", $"Clear <c>{name}</c>.",
                 context.CreateCopy(dictionary.Target($"new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>()")),
                 guardReceiver: false);
+        }
+
+        return;
+
+        void WritePairsMethod(string prefix, string argumentType)
+        {
+            var isParams = argumentType == pairsType;
+            writer.WriteBody(context, $"{prefix}{name}", $"{(prefix == "With" ? "Set" : "Add")} <c>{name}</c>.", code =>
+            {
+                code.AppendLine(prefix == "With"
+                    ? $"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>();"
+                    : local);
+                WritePairs(code, argumentName);
+                code.AppendLine();
+                code.AppendLine($"return {context.CreateCopy(dictionary.Target("__items"))};");
+            }, $"{(isParams ? "params " : string.Empty)}{argumentType} {argumentName}",
+                $"<c>{name}</c> pairs to be {(prefix == "With" ? "set" : "added")} into the copy of the instance.",
+                argumentType);
+        }
+
+        void WriteRemoveKeys(bool paramsKeys)
+        {
+            var argumentType = paramsKeys
+                ? $"params {dictionary.KeyType}[]"
+                : $"global::System.Collections.Generic.IEnumerable<{dictionary.KeyType}>";
+            writer.WriteBody(context, $"Remove{name}Keys", $"Remove keys from <c>{name}</c>.", code =>
+            {
+                code.AppendLine(local);
+                code.AppendLine($"foreach (var __key in {argumentName})");
+                using (code.Block())
+                {
+                    code.AppendLine("__items.Remove(__key);");
+                }
+
+                code.AppendLine();
+                code.AppendLine($"return {copy};");
+            }, $"{argumentType} {argumentName}",
+                $"The keys of <c>{name}</c> to be removed from the instance copy.",
+                paramsKeys ? null : $"global::System.Collections.Generic.IEnumerable<{dictionary.KeyType}>");
         }
     }
 

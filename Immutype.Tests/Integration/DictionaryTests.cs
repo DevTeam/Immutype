@@ -154,6 +154,153 @@ public class DictionaryTests
     }
 
     [Fact]
+    public void ShouldUpdateAValueByKey()
+    {
+        // Given
+        const string statements = """
+                                  var rec = new Rec(new Dictionary<string, int> { ["math"] = 5 }).UpdateItems("math", value => value + 1);
+                                  System.Console.WriteLine(rec.items["math"]);
+                                  System.Console.WriteLine(string.Join(',', rec.items.Keys));
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(Dictionary<string, int> items);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["6", "math"], generatedCode);
+        generatedCode.ShouldContain("UpdateItems");
+    }
+
+    [Fact]
+    public void ShouldThrowForAMissingKeyWhenUpdating()
+    {
+        // Given
+        const string statements = """
+                                  try
+                                  {
+                                      new Rec(new Dictionary<string, int>()).UpdateItems("math", value => value);
+                                  }
+                                  catch (KeyNotFoundException)
+                                  {
+                                      System.Console.WriteLine("missing");
+                                  }
+                                  try
+                                  {
+                                      new Rec(new Dictionary<string, int> { ["math"] = 5 }).UpdateItems("math", null);
+                                  }
+                                  catch (ArgumentNullException error)
+                                  {
+                                      System.Console.WriteLine(error.ParamName);
+                                  }
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(Dictionary<string, int> items);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["missing", "__value"], generatedCode);
+    }
+
+    [Fact]
+    public void ShouldAcceptSequencePairsAndKeys()
+    {
+        // Given
+        const string statements = """
+                                  IEnumerable<(string Key, int Value)> pairs = new[] { ("a", 1), ("b", 2) };
+                                  IEnumerable<string> keys = new[] { "a" };
+                                  var rec = new Rec(new Dictionary<string, int> { ["math"] = 5 }).WithItems(pairs);
+                                  System.Console.WriteLine(string.Join(',', rec.items.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key}={pair.Value}")));
+                                  rec = rec.AddItems(pairs).RemoveItemsKeys(keys);
+                                  System.Console.WriteLine(string.Join(',', rec.items.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key}={pair.Value}")));
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using System.Linq;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(Dictionary<string, int> items);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["a=1,b=2", "b=2"], generatedCode);
+        generatedCode.ShouldContain("IEnumerable<(string Key, int Value)> items");
+        generatedCode.ShouldContain("IEnumerable<string> items");
+    }
+
+    [Fact]
+    public void ShouldKeepSortedAndConcurrentDictionaries()
+    {
+        // Given
+        const string statements = """
+                                  var sorted = new Rec(ImmutableSortedDictionary<string, int>.Empty).AddItems(("a", 1)).AddItems(("b", 2));
+                                  System.Console.WriteLine(string.Join(',', sorted.items.Keys));
+                                  var concurrent = new ConcurrentRec(new System.Collections.Concurrent.ConcurrentDictionary<string, int>()).AddItems(("a", 1));
+                                  System.Console.WriteLine(concurrent.items["a"]);
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using System.Collections.Immutable;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableSortedDictionary<string, int> items);
+
+                         [Target]
+                         public record ConcurrentRec(System.Collections.Concurrent.ConcurrentDictionary<string, int> items);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["a,b", "1"], generatedCode);
+        generatedCode.ShouldContain("ImmutableSortedDictionary.CreateRange<string, int>");
+        generatedCode.ShouldContain("new global::System.Collections.Concurrent.ConcurrentDictionary<string, int>");
+    }
+
+    [Fact]
     public void ShouldNotTreatACustomTypeNamedDictionaryAsADictionary()
     {
         // Given

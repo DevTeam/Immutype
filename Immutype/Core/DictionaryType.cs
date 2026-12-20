@@ -8,12 +8,16 @@ internal sealed record DictionaryType(string KeyType, string ValueType, string C
 
     public string PairsType => $"( {KeyType} Key, {ValueType} Value )[]";
 
+    public string PairsSequenceType => $"global::System.Collections.Generic.IEnumerable<({KeyType} Key, {ValueType} Value)>";
+
     // The type the property accepts, built from a mutable dictionary of the same pairs.
     public string Target(string items) =>
         Container switch
         {
             "ImmutableDictionary" => $"global::System.Collections.Immutable.ImmutableDictionary.CreateRange<{KeyType}, {ValueType}>({items})",
-            "FrozenDictionary" => $"global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary({items})",
+            "ImmutableSortedDictionary" => $"global::System.Collections.Immutable.ImmutableSortedDictionary.CreateRange<{KeyType}, {ValueType}>({items})",
+            "FrozenDictionary" => $"global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary<{KeyType}, {ValueType}>({items})",
+            "ConcurrentDictionary" => $"new global::System.Collections.Concurrent.ConcurrentDictionary<{KeyType}, {ValueType}>({items})",
             _ => $"new global::System.Collections.Generic.Dictionary<{KeyType}, {ValueType}>({items})"
         };
 
