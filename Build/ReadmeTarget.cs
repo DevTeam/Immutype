@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Razor;
@@ -34,13 +33,9 @@ internal static class ReadmeTarget
         var model = new ReadmeModel(
             groups,
             scenarios.OrderBy(scenario => scenario.Tag + scenario.Priority, StringComparer.Ordinal).ToArray());
-        var examples = (await RenderAsync(model)).TrimEnd() + Environment.NewLine + Environment.NewLine;
-        var body = await File.ReadAllTextAsync(Path.Combine(solutionDirectory, "README_BODY.md"));
-        var footer = await File.ReadAllTextAsync(Path.Combine(solutionDirectory, "README_FOOTER.md"));
-        var readme = body + examples + footer;
-        await File.WriteAllTextAsync(Path.Combine(scenariosDirectory, "README_TEMPLATE.md"), examples, Encoding.UTF8);
+        var readme = await RenderAsync(model);
         var readmePath = Path.Combine(solutionDirectory, "README.md");
-        await File.WriteAllTextAsync(readmePath, readme.ReplaceLineEndings(Environment.NewLine));
+        await File.WriteAllTextAsync(readmePath, readme);
         Info($"Generated: {readmePath}");
         return 0;
     }
