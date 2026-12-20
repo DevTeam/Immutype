@@ -166,6 +166,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
                     "Inline" => options with { Inline = value },
                     "NullGuard" => options with { NullGuard = value },
                     "Setters" => options with { Setters = value },
+                    "Builder" => options with { Builder = value },
                     "Prefix" => options with { Prefix = argument.Expression is LiteralExpressionSyntax literal ? literal.Token.ValueText : options.Prefix },
                     _ => options
                 };

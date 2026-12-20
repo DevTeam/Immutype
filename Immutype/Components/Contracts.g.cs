@@ -32,6 +32,9 @@ namespace Immutype
 
         // Includes set members when a class is copied through an object initializer; set to false to keep only required and init members.
         public bool Setters { get; set; } = true;
+
+        // Generates a ToBuilder method and a builder class to apply several changes in one copy.
+        public bool Builder { get; set; }
     }
 
     // Excludes a constructor parameter or a member from the generated methods.

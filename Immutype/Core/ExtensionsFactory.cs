@@ -2,6 +2,7 @@ namespace Immutype.Core;
 
 internal sealed class ExtensionsFactory(
     IMethodsFactory methodsFactory,
+    BuilderFactory builderFactory,
     IInformation information) : IUnitFactory
 {
     public Source Create(TypeSpec spec)
@@ -57,6 +58,7 @@ internal sealed class ExtensionsFactory(
         using (code.Block())
         {
             methodsFactory.Build(code, spec);
+            builderFactory.Build(code, spec);
         }
     }
 }

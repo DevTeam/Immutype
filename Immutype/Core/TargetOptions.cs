@@ -9,7 +9,8 @@ internal sealed record TargetOptions(
     bool Pure,
     bool Inline,
     bool NullGuard,
-    bool Setters)
+    bool Setters,
+    bool Builder)
 {
-    public static readonly TargetOptions Default = new(true, true, true, "With", true, true, true, true);
+    public static readonly TargetOptions Default = new(true, true, true, "With", true, true, true, true, false);
 }
