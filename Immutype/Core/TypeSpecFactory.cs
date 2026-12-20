@@ -178,7 +178,7 @@ internal sealed class TypeSpecFactory(
                     dataContainerFactory.GetCollection(type, typeSymbol),
                     type is NullableTypeSyntax,
                     string.Join(" ", parameter.AttributeLists),
-                    new EquatableArray<string>(GetComments(parameter).ToArray()),
+                    CombineComments(parameter, FindMember(parts, memberName)),
                     docComments.TryGetValue(parameterName, out var docComment) ? docComment : null,
                     isIgnored)
                 {
@@ -246,16 +246,66 @@ internal sealed class TypeSpecFactory(
 
     private ImmutableDictionary<string, string> GetDocComments(IReadOnlyList<TypeDeclarationSyntax> parts)
     {
-        var result = new Dictionary<string, string>();
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var part in parts)
         {
-            foreach (var pair in comments.GetParamsComments(part.DescendantTrivia()))
+            foreach (var pair in comments.GetParamsComments(part))
             {
                 result[pair.Key] = pair.Value;
             }
+
+            // A constructor or a member may carry the <param> documentation as well.
+            foreach (var member in part.Members)
+            {
+                foreach (var pair in comments.GetParamsComments(member))
+                {
+                    result[pair.Key] = pair.Value;
+                }
+            }
         }
 
-        return result.ToImmutableDictionary();
+        return result.ToImmutableDictionary(StringComparer.Ordinal);
+    }
+
+    // The comments of a constructor parameter and of the member it initializes both describe the
+    // generated methods, so they are joined without repeats.
+    private EquatableArray<string> CombineComments(ParameterSyntax parameter, MemberDeclarationSyntax? member)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var comment in member == null
+                     ? comments.GetComments(parameter)
+                     : comments.GetComments(parameter).Concat(comments.GetComments(member)))
+        {
+            if (seen.Add(comment))
+            {
+                result.Add(comment);
+            }
+        }
+
+        return new EquatableArray<string>(result.ToArray());
+    }
+
+    private static MemberDeclarationSyntax? FindMember(IReadOnlyList<TypeDeclarationSyntax> parts, string memberName)
+    {
+        foreach (var part in parts)
+        {
+            foreach (var member in part.Members)
+            {
+                switch (member)
+                {
+                    case PropertyDeclarationSyntax property
+                        when string.Equals(property.Identifier.ValueText, memberName, StringComparison.OrdinalIgnoreCase):
+                        return property;
+
+                    case FieldDeclarationSyntax field
+                        when field.Declaration.Variables.Any(variable => string.Equals(variable.Identifier.ValueText, memberName, StringComparison.OrdinalIgnoreCase)):
+                        return field;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static TypeDeclarationSyntax[] GetParts(TypeDeclarationSyntax syntax, Compilation compilation, ISyntaxInfo syntaxInfo)
@@ -322,7 +372,7 @@ internal sealed class TypeSpecFactory(
                 dataContainerFactory.GetCollection(type, typeSymbol),
                 type is NullableTypeSyntax,
                 string.Join(" ", property.AttributeLists),
-                new EquatableArray<string>(GetComments(property).ToArray()),
+                new EquatableArray<string>(comments.GetComments(property).ToArray()),
                 docComment,
                 syntaxInfo.IsMemberIgnored(parts, propertyName, compilation))
             {
@@ -345,24 +395,6 @@ internal sealed class TypeSpecFactory(
 
     private static string ToParameterName(string memberName) =>
         memberName.Length == 0 ? memberName : char.ToLowerInvariant(memberName[0]) + memberName.Substring(1);
-
-    private static IEnumerable<string> GetComments(PropertyDeclarationSyntax property) =>
-        from trivia in property.GetLeadingTrivia()
-        where trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
-        let comment = trivia.ToString()
-        where comment.StartsWith("//") && !comment.StartsWith("///")
-        let text = comment.Substring(2).Trim()
-        where text.Length > 0
-        select text;
-
-    private static IEnumerable<string> GetComments(ParameterSyntax parameter) =>
-        from trivia in parameter.GetLeadingTrivia()
-        where trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
-        let comment = trivia.ToString()
-        where comment.StartsWith("//") && !comment.StartsWith("///")
-        let text = comment.Substring(2).Trim()
-        where text.Length > 0
-        select text;
 
     private static EquatableArray<string> GetUsings(SyntaxList<ExternAliasDirectiveSyntax> externs, SyntaxList<UsingDirectiveSyntax> usings) =>
         new([

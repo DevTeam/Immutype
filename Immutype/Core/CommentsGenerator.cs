@@ -10,25 +10,27 @@ internal class CommentsGenerator : ICommentsGenerator
         ParameterSpec parameter,
         string? targetComment)
     {
-        var simpleComments = new List<string>();
+        var commentLines = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         if (parameter.DocComment is { } docComment)
         {
-            simpleComments.Add(docComment);
+            AddLines(commentLines, seen, docComment);
         }
 
-        simpleComments.AddRange(parameter.Comments.Values);
+        foreach (var comment in parameter.Comments.Values)
+        {
+            AddLines(commentLines, seen, comment);
+        }
 
-        if (simpleComments.Count == 0)
+        if (commentLines.Count == 0)
         {
             return;
         }
 
         code.AppendLine("/// <summary>");
-        var first = true;
-        foreach (var line in simpleComments.SelectMany(comment => comment.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)))
+        for (var index = 0; index < commentLines.Count; index++)
         {
-            code.AppendLine(first ? $"/// {title} {line}" : $"/// {line}");
-            first = false;
+            code.AppendLine(index == 0 ? $"/// {title} {commentLines[index]}" : $"/// {commentLines[index]}");
         }
 
         code.AppendLine("/// </summary>");
@@ -39,5 +41,17 @@ internal class CommentsGenerator : ICommentsGenerator
         }
 
         code.AppendLine("/// <returns>The modified copy of the original instance.</returns>");
+    }
+
+    private static void AddLines(List<string> lines, HashSet<string> seen, string comment)
+    {
+        foreach (var rawLine in comment.Split(["\r\n", "\n", "\r"], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.Length > 0 && seen.Add(line))
+            {
+                lines.Add(line);
+            }
+        }
     }
 }
