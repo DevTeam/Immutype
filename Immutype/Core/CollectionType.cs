@@ -10,10 +10,10 @@ internal sealed record CollectionType(string ElementType, string? Container, boo
 
     // The sorted set keeps the comparer of the source value, so a copy sorts and compares items
     // the same way as the original.
-    public string Comparer(string source) =>
+    private string Comparer(string source) =>
         $"({source}?.KeyComparer ?? global::System.Collections.Generic.Comparer<{ElementType}>.Default)";
 
-    public string Materialize(string items) =>
+    private string Materialize(string items) =>
         Container switch
         {
             null => $"global::System.Linq.Enumerable.ToArray({items})",

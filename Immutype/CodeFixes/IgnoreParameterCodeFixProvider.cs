@@ -2,7 +2,7 @@ namespace Immutype.CodeFixes;
 
 using System.Collections.Immutable;
 using System.Threading.Tasks;
-using Immutype.Core;
+using Core;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 

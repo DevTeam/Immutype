@@ -5,7 +5,6 @@ internal class CommentsGenerator : ICommentsGenerator
 {
     public void Write(
         LineBuilder code,
-        TypeSpec spec,
         string title,
         ParameterSpec parameter,
         string? targetComment)

@@ -17,7 +17,7 @@ internal sealed record DictionaryType(string KeyType, string ValueType, string C
     public string KeyComparer(string source) =>
         $"({source}?.KeyComparer ?? global::System.Collections.Generic.Comparer<{KeyType}>.Default)";
 
-    public string ValueComparer(string source) =>
+    private string ValueComparer(string source) =>
         $"({source}?.ValueComparer ?? global::System.Collections.Generic.EqualityComparer<{ValueType}>.Default)";
 
     // The type the property accepts, built from a mutable dictionary of the same pairs.
@@ -36,7 +36,7 @@ internal sealed record DictionaryType(string KeyType, string ValueType, string C
             ? $"global::System.Collections.Immutable.ImmutableSortedDictionary.CreateRange<{KeyType}, {ValueType}>({KeyComparer(source)}, {ValueComparer(source)}, {items})"
             : Target(items);
 
-    public string Empty => $"global::System.Linq.Enumerable.Empty<{PairType}>()";
+    private string Empty => $"global::System.Linq.Enumerable.Empty<{PairType}>()";
 
     public string OrEmpty(string items, bool nullable) =>
         nullable

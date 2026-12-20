@@ -3,7 +3,6 @@ namespace Immutype.Core;
 internal sealed record ExtensionMethods(
     LineBuilder Code,
     TypeSpec Spec,
-    string ExtensionClassName,
     string TypeParameters,
     string Receiver,
     bool GuardReceiver,

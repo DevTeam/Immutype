@@ -45,7 +45,7 @@ internal static class ReadmeTarget
         const string template = "/Templates/Readme.cshtml";
         var item = new RazorCompiledItemLoader().LoadItems(typeof(ReadmeTarget).Assembly)
             .Single(item => item.Identifier == template);
-        using var writer = new StringWriter();
+        await using var writer = new StringWriter();
         var page = (RazorPage<ReadmeModel>)Activator.CreateInstance(item.Type)!;
         page.ViewData = new ViewDataDictionary<ReadmeModel>(
             new EmptyModelMetadataProvider(),

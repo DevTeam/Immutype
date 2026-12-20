@@ -94,7 +94,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
                 code.AppendLine();
                 code.AppendLine($"return {context.CreateCopy(copiedItems)};");
             }, $"int __index, {elementType} __value",
-                $"<c>__value</c> to be inserted into the copy of the instance at the position <c>__index</c>.");
+                "<c>__value</c> to be inserted into the copy of the instance at the position <c>__index</c>.");
 
             // Replace swaps every occurrence of the given value.
             writer.WriteBody(context, $"Replace{name}", $"Replace in <c>{name}</c>.", code =>
@@ -113,7 +113,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
                 code.AppendLine();
                 code.AppendLine($"return {context.CreateCopy(copiedItems)};");
             }, $"{elementType} __oldValue, {elementType} __newValue",
-                $"<c>__oldValue</c> to be replaced by <c>__newValue</c> in the copy of the instance.");
+                "<c>__oldValue</c> to be replaced by <c>__newValue</c> in the copy of the instance.");
 
             // The predicate and mapper operations work on the normalized list, so a nullable or
             // immutable sequence is materialized once before the change.

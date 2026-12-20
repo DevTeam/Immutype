@@ -27,7 +27,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
             .Any(name => name.ToString() is "Ignore" or "IgnoreAttribute");
 
-    public bool HasIgnoreAttribute(MemberDeclarationSyntax member) =>
+    private bool HasIgnoreAttribute(MemberDeclarationSyntax member) =>
         member.AttributeLists
             .SelectMany(list => list.Attributes)
             .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
@@ -37,7 +37,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
     {
         // A property of a positional record may carry [property: Ignore], which is not visible in
         // the syntax of the parameter, so the symbol attributes are checked as well.
-        if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is INamedTypeSymbol symbol)
+        if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is { } symbol)
         {
             var member = symbol.GetMembers(memberName).FirstOrDefault();
             if (member != null && member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "Ignore" or "IgnoreAttribute"))
@@ -70,7 +70,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
     {
         // The symbol finds a member declared in any part, including the implicit property of a
         // positional record parameter, and its name has the exact casing of the declaration.
-        if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is INamedTypeSymbol symbol)
+        if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is { } symbol)
         {
             var member = symbol.GetMembers()
                 .FirstOrDefault(member => member is IPropertySymbol or IFieldSymbol
@@ -177,9 +177,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
     }
 
     private static bool GetValue(ExpressionSyntax expression) =>
-        expression is LiteralExpressionSyntax literal && literal.Token.Value is bool value
-            ? value
-            : true;
+        expression is not LiteralExpressionSyntax { Token.Value: false };
 
     private static bool Matches(SyntaxToken member, SyntaxToken parameter) =>
         member.ValueText.Equals(parameter.ValueText, StringComparison.CurrentCultureIgnoreCase);

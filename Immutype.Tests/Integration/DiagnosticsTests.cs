@@ -3,7 +3,7 @@ namespace Immutype.Tests.Integration;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
-using Immutype.Core;
+using Core;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -118,8 +118,8 @@ public class DiagnosticsTests
         // Then
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.GetMessage().ShouldBe("The extension methods are not generated for the type 'Item' because it is static, private or protected");
-        diagnostic.Descriptor.Title.ToString().ShouldBe("An inaccessible type marked with the Immutype.Target attribute is ignored");
-        diagnostic.Descriptor.Description.ToString().ShouldBe("The extension methods are generated only for public and internal types.");
+        diagnostic.Descriptor.Title.ToString(CultureInfo.InvariantCulture).ShouldBe("An inaccessible type marked with the Immutype.Target attribute is ignored");
+        diagnostic.Descriptor.Description.ToString(CultureInfo.InvariantCulture).ShouldBe("The extension methods are generated only for public and internal types.");
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class DiagnosticsTests
         // Then
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.GetMessage().ShouldBe("Расширяющие методы не создаются для типа 'Item', так как он статический, закрытый или защищённый");
-        diagnostic.Descriptor.Title.ToString().ShouldBe("Недоступный тип, отмеченный атрибутом Immutype.Target, игнорируется");
+        diagnostic.Descriptor.Title.ToString(CultureInfo.InvariantCulture).ShouldBe("Недоступный тип, отмеченный атрибутом Immutype.Target, игнорируется");
     }
 
     [Fact]

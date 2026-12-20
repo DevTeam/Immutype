@@ -10,8 +10,6 @@ internal interface ISyntaxInfo
 
     bool HasIgnoreAttribute(ParameterSyntax parameter);
 
-    bool HasIgnoreAttribute(MemberDeclarationSyntax member);
-
     bool IsMemberIgnored(IReadOnlyList<TypeDeclarationSyntax> parts, string memberName, Compilation compilation);
 
     bool IsAccessible(IEnumerable<SyntaxToken> modifiers);

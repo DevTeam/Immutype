@@ -52,5 +52,5 @@ internal static class Diagnostics
         Strings.ResourceManager.GetString(key, culture) ?? key;
 
     internal static string Format(string key, CultureInfo culture, params string?[] args) =>
-        string.Format(CultureInfo.InvariantCulture, GetString(key, culture), args);
+        string.Format(CultureInfo.InvariantCulture, GetString(key, culture), [.. args]);
 }

@@ -1,6 +1,6 @@
 namespace Immutype.Core;
 
-internal sealed record EquatableArray<T>(T[] Values) : IEquatable<EquatableArray<T>>
+internal sealed record EquatableArray<T>(T[] Values)
     where T : IEquatable<T>
 {
     public static readonly EquatableArray<T> Empty = new([]);
@@ -46,6 +46,8 @@ internal sealed record EquatableArray<T>(T[] Values) : IEquatable<EquatableArray
             var hash = 19;
             foreach (var value in Values)
             {
+                // An element can be null at run time even when T is annotated as non-nullable.
+                // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
                 hash = hash * 31 + (value is null ? 0 : value.GetHashCode());
             }
 

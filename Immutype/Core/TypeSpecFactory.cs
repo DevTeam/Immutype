@@ -56,7 +56,7 @@ internal sealed class TypeSpecFactory(
         // members, including the `required` and `init` ones, become the parameters of the methods.
         var setters = syntaxInfo.GetOptions(parts).Setters;
         var properties = parameters == null && unionCases == null && copyStrategy == CopyStrategy.Initializer
-            ? GetInitializerProperties(parts, setters, compilation, syntaxInfo).ToArray()
+            ? GetInitializerProperties(parts, setters).ToArray()
             : null;
 
         if (parameters == null && unionCases == null && properties is not { Length: > 0 })
@@ -107,7 +107,7 @@ internal sealed class TypeSpecFactory(
             .Where(modifierToken => modifierToken.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.InternalKeyword or SyntaxKind.UnsafeKeyword)
             .Select(modifierToken => modifierToken.Text)
             .Distinct()
-            .Select(modifier => modifier + " "));
+            .Select(keyword => keyword + " "));
 
         var fileUsings = main.SyntaxTree.GetRoot() is CompilationUnitSyntax root
             ? GetUsings(root.Externs, root.Usings)
@@ -218,7 +218,7 @@ internal sealed class TypeSpecFactory(
     }
 
     private static string GetTypeName(TypeDeclarationSyntax type) =>
-        type.TypeParameterList is { } list && list.Parameters.Count > 0
+        type.TypeParameterList is { Parameters.Count: > 0 } list
             ? $"{type.Identifier.Text}<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.Text))}>"
             : type.Identifier.Text;
 
@@ -311,7 +311,7 @@ internal sealed class TypeSpecFactory(
     private static TypeDeclarationSyntax[] GetParts(TypeDeclarationSyntax syntax, Compilation compilation, ISyntaxInfo syntaxInfo)
     {
         // A union declaration has no symbol, so it always stays a single part.
-        if (syntaxInfo.GetUnionCases(syntax) != null || compilation.GetSemanticModel(syntax.SyntaxTree).GetDeclaredSymbol(syntax) is not INamedTypeSymbol symbol)
+        if (syntaxInfo.GetUnionCases(syntax) != null || compilation.GetSemanticModel(syntax.SyntaxTree).GetDeclaredSymbol(syntax) is not { } symbol)
         {
             return [syntax];
         }
@@ -329,9 +329,7 @@ internal sealed class TypeSpecFactory(
 
     private static IEnumerable<PropertyDeclarationSyntax> GetInitializerProperties(
         IReadOnlyList<TypeDeclarationSyntax> parts,
-        bool setters,
-        Compilation compilation,
-        ISyntaxInfo syntaxInfo) =>
+        bool setters) =>
         from part in parts
         from property in part.Members.OfType<PropertyDeclarationSyntax>()
         where !property.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword))

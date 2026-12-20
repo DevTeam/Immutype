@@ -80,14 +80,9 @@ internal sealed class BuilderFactory
 
                 foreach (var parameter in spec.Parameters.Values)
                 {
-                    if (parameter.IsIgnored)
-                    {
-                        code.AppendLine($"__ignored{parameter.Index} = source.{parameter.MemberName};");
-                    }
-                    else
-                    {
-                        code.AppendLine($"{parameter.MemberName} = source.{parameter.MemberName};");
-                    }
+                    code.AppendLine(parameter.IsIgnored
+                        ? $"__ignored{parameter.Index} = source.{parameter.MemberName};"
+                        : $"{parameter.MemberName} = source.{parameter.MemberName};");
                 }
             }
 

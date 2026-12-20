@@ -23,7 +23,7 @@ public class IncrementalTests
                                                 }
                                                 """, parseOptions);
         var related = CSharpSyntaxTree.ParseText("namespace Sample { public class Other { } }", parseOptions);
-        var compilation = CreateCompilation(parseOptions)
+        var compilation = CreateCompilation()
             .AddSyntaxTrees(target)
             .AddSyntaxTrees(related);
 
@@ -56,7 +56,7 @@ public class IncrementalTests
                                                     public record Item(int Value);
                                                 }
                                                 """, parseOptions);
-        var compilation = CreateCompilation(parseOptions).AddSyntaxTrees(target);
+        var compilation = CreateCompilation().AddSyntaxTrees(target);
 
         var driver = CreateDriver(parseOptions);
         driver = (CSharpGeneratorDriver)driver.RunGenerators(compilation);
@@ -96,7 +96,7 @@ public class IncrementalTests
             .SelectMany(runResult => runResult.GeneratedSources)
             .Select(source => source.HintName + Environment.NewLine + source.SourceText));
 
-    private static CSharpCompilation CreateCompilation(CSharpParseOptions parseOptions) =>
+    private static CSharpCompilation CreateCompilation() =>
         CSharpCompilation
             .Create("Sample")
             .AddReferences(

@@ -6,7 +6,6 @@
 // ReSharper disable ArrangeNamespaceBody
 namespace Immutype.UsageScenarios.Tests.ElementOperations
 {
-    using System.Linq;
     using Shouldly;
     using Xunit;
 

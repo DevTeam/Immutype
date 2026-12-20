@@ -38,7 +38,7 @@ internal sealed class MethodWriter(ICommentsGenerator commentsGenerator) : IMeth
         var options = extensions.Spec.Options;
         var code = extensions.Code;
         code.AppendLine();
-        commentsGenerator.Write(code, extensions.Spec, title, context.Parameter, argumentComment);
+        commentsGenerator.Write(code, title, context.Parameter, argumentComment);
         if (options.Inline)
         {
             const int inlining = (int)MethodImplOptions.AggressiveInlining;

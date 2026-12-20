@@ -34,10 +34,8 @@ namespace Immutype
             // The transform produces the equatable model of a target type, so the generator
             // reruns only for the types that changed instead of the whole compilation.
             var results = context.SyntaxProvider.CreateSyntaxProvider(
-                    (node, _) => node is TypeDeclarationSyntax typeDeclarationSyntax && root.SyntaxFilter.IsAccepted(typeDeclarationSyntax),
-                    (syntaxContext, _) => Transform((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel.Compilation))
-                .Where(result => result is not null)
-                .Select((result, _) => result!);
+                (node, _) => node is TypeDeclarationSyntax typeDeclarationSyntax && root.SyntaxFilter.IsAccepted(typeDeclarationSyntax),
+                (syntaxContext, _) => Transform((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel.Compilation));
 
             var sources = results.Combine(options).Select((pair, _) => (pair.Left, pair.Right));
             context.RegisterSourceOutput(sources, (ctx, pair) =>
@@ -70,7 +68,7 @@ namespace Immutype
                 || value,
                 CultureOptions.GetCulture(options.GlobalOptions));
 
-        private static TypeSpecResult? Transform(TypeDeclarationSyntax syntax, Compilation compilation)
+        private static TypeSpecResult Transform(TypeDeclarationSyntax syntax, Compilation compilation)
         {
             var root = Composition.Root;
             return TypeSpecFactory.CheckAccepted(syntax, root.SyntaxInfo)

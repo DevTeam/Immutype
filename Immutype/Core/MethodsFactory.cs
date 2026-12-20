@@ -11,10 +11,9 @@ internal sealed class MethodsFactory(
         var extensions = new ExtensionMethods(
             code,
             spec,
-            spec.ExtensionClassName,
             spec.TypeParametersList,
             $"{spec.ReceiverModifier} {spec.FullTargetType} {spec.ReceiverName}",
-            spec.GuardReceiver && spec.Options.NullGuard,
+            spec is { GuardReceiver: true, Options.NullGuard: true },
             isUnion
                 ? [$"{spec.ReceiverName}.Value"]
                 : [.. spec.Parameters.Values.Select(parameter => parameter.Member)]);
