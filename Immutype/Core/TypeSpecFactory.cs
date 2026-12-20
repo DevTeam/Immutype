@@ -54,8 +54,9 @@ internal sealed class TypeSpecFactory(
 
         // A class without any constructor is copied through an object initializer, so its settable
         // members, including the `required` and `init` ones, become the parameters of the methods.
+        var setters = syntaxInfo.GetOptions(parts).Setters;
         var properties = parameters == null && unionCases == null && copyStrategy == CopyStrategy.Initializer
-            ? GetInitializerProperties(parts, syntaxInfo.GetOptions(parts).Setters, compilation, syntaxInfo).ToArray()
+            ? GetInitializerProperties(parts, setters, compilation, syntaxInfo).ToArray()
             : null;
 
         if (parameters == null && unionCases == null && properties is not { Length: > 0 })
@@ -143,7 +144,7 @@ internal sealed class TypeSpecFactory(
 
             if (properties != null)
             {
-                return BuildPropertyParameters(properties, compilation, docComments, diagnostics, name);
+                return BuildPropertyParameters(properties, parts, compilation, docComments, diagnostics, name);
             }
 
             var result = new List<ParameterSpec>(parameters!.Count);
@@ -287,11 +288,11 @@ internal sealed class TypeSpecFactory(
         where property.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.RequiredKeyword))
               || property.AccessorList?.Accessors.Any(accessor => accessor.Keyword.IsKind(SyntaxKind.InitKeyword)
                   || setters && accessor.Keyword.IsKind(SyntaxKind.SetKeyword)) == true
-        where !syntaxInfo.IsMemberIgnored(parts, property.Identifier.ValueText, compilation)
         select property;
 
     private ParameterSpec[] BuildPropertyParameters(
         IReadOnlyList<PropertyDeclarationSyntax> properties,
+        IReadOnlyList<TypeDeclarationSyntax> parts,
         Compilation compilation,
         ImmutableDictionary<string, string> docComments,
         ICollection<DiagnosticInfo> diagnostics,
@@ -323,14 +324,14 @@ internal sealed class TypeSpecFactory(
                 string.Join(" ", property.AttributeLists),
                 new EquatableArray<string>(GetComments(property).ToArray()),
                 docComment,
-                false)
+                syntaxInfo.IsMemberIgnored(parts, propertyName, compilation))
             {
                 Index = result.Count,
                 Dictionary = dataContainerFactory.GetDictionary(typeSymbol)
             });
         }
 
-        if (result.Count == 0)
+        if (result.All(parameter => parameter.IsIgnored))
         {
             diagnostics.Add(new DiagnosticInfo(
                 Diagnostics.NoParametersId,

@@ -57,10 +57,10 @@ public class OptionsTests
     }
 
     [Fact]
-    public void ShouldSkipAnIgnoredPropertyOfAnInitializerCopy()
+    public void ShouldKeepAnIgnoredPropertyOfAnInitializerCopy()
     {
         // Given
-        const string statements = "System.Console.WriteLine(new Rec { Age = 33, Name = \"John\" }.WithAge(99));";
+        const string statements = "System.Console.WriteLine(new Rec { Age = 33, Name = \"John\" }.WithAge(99).Name);";
 
         // When
         var output = """
@@ -84,10 +84,10 @@ public class OptionsTests
         });
 
         // Then
-        output.ShouldBe(["Sample.Rec"], generatedCode);
+        output.ShouldBe(["John"], generatedCode);
         generatedCode.ShouldContain("WithAge");
         generatedCode.ShouldNotContain("WithName");
-        generatedCode.ShouldContain("new global::Sample.Rec { Age = age }");
+        generatedCode.ShouldContain("new global::Sample.Rec { Age = age, Name = it.Name }");
     }
 
     [Fact]
