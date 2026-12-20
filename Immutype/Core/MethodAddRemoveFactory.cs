@@ -10,7 +10,10 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
         }
 
         var isNullable = context.Parameter.IsNullable;
-        var currentItems = collection.OrEmpty(context.MemberAccess, isNullable);
+        var isSorted = collection.IsSorted;
+        // The comparer of the original sorted set is taken from the local, so the member is read
+        // once per operation.
+        var currentItems = collection.OrEmpty(isSorted ? "__source" : context.MemberAccess, isNullable);
         var contraction = $"new global::System.Collections.Generic.List<{collection.ElementType}>({currentItems})";
         var paramsType = collection.ParamsType;
 
@@ -26,17 +29,29 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
 
         return;
 
+        void AppendItems(LineBuilder code)
+        {
+            if (isSorted)
+            {
+                code.AppendLine($"var __source = {context.MemberAccess};");
+            }
+
+            code.AppendLine($"var __items = {contraction};");
+        }
+
         void WriteOverloads(string argument, string newItems, string? guardType, bool isMain)
         {
             var name = context.Name;
             var elementType = collection.ElementType;
-            var copiedItems = collection.MaterializeItems("__items");
+            var copiedItems = isSorted
+                ? collection.Materialize("__items", "__source")
+                : collection.MaterializeItems("__items");
 
             // Add copies the current sequence into a list once and appends the new items, instead of
             // concatenating lazily and materializing the result in a second allocation.
             writer.WriteBody(context, $"Add{name}", $"Add <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine($"__items.AddRange({newItems});");
                 code.AppendLine();
                 code.AppendLine($"return {context.CreateCopy(copiedItems)};");
@@ -46,7 +61,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
             // original sequence survives the removal of a single value.
             writer.WriteBody(context, $"Remove{name}", $"Remove <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine($"foreach (var __value in {newItems})");
                 using (code.Block())
                 {
@@ -65,7 +80,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
             // RemoveAll drops every occurrence of the given values.
             writer.WriteBody(context, $"RemoveAll{name}", $"Remove all <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine($"var __removed = new global::System.Collections.Generic.HashSet<{elementType}>({newItems});");
                 code.AppendLine("__items.RemoveAll(__item => __removed.Contains(__item));");
                 code.AppendLine();
@@ -74,7 +89,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
 
             writer.WriteBody(context, $"Insert{name}", $"Insert into <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine("__items.Insert(__index, __value);");
                 code.AppendLine();
                 code.AppendLine($"return {context.CreateCopy(copiedItems)};");
@@ -84,7 +99,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
             // Replace swaps every occurrence of the given value.
             writer.WriteBody(context, $"Replace{name}", $"Replace in <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine("for (var __index = 0; __index < __items.Count; __index++)");
                 using (code.Block())
                 {
@@ -105,7 +120,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
             var predicateType = $"global::System.Func<{elementType}, bool>";
             writer.WriteBody(context, $"RemoveAll{name}Where", $"Remove items matching a predicate from <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine($"__items.RemoveAll(__item => {context.ArgumentName}(__item));");
                 code.AppendLine();
                 code.AppendLine($"return {context.CreateCopy(copiedItems)};");
@@ -115,7 +130,7 @@ internal sealed class MethodAddRemoveFactory(IMethodWriter writer) : IMethodFact
             var mapperType = $"global::System.Func<{elementType}, {elementType}>";
             writer.WriteBody(context, $"Map{name}", $"Map every item of <c>{name}</c>.", code =>
             {
-                code.AppendLine($"var __items = {contraction};");
+                AppendItems(code);
                 code.AppendLine("for (var __index = 0; __index < __items.Count; __index++)");
                 using (code.Block())
                 {

@@ -6,6 +6,13 @@ internal sealed record CollectionType(string ElementType, string? Container, boo
 
     public bool IsArray => Container == null;
 
+    public bool IsSorted => Container == "ImmutableSortedSet";
+
+    // The sorted set keeps the comparer of the source value, so a copy sorts and compares items
+    // the same way as the original.
+    public string Comparer(string source) =>
+        $"({source}?.KeyComparer ?? global::System.Collections.Generic.Comparer<{ElementType}>.Default)";
+
     public string Materialize(string items) =>
         Container switch
         {
@@ -25,6 +32,11 @@ internal sealed record CollectionType(string ElementType, string? Container, boo
                 ? $"global::System.Collections.Immutable.{Container}.CreateRange<{ElementType}>({items})"
                 : $"new global::System.Collections.Generic.{Container}<{ElementType}>({items})"
         };
+
+    public string Materialize(string items, string source) =>
+        IsSorted
+            ? $"global::System.Collections.Immutable.ImmutableSortedSet.CreateRange<{ElementType}>({Comparer(source)}, {items})"
+            : Materialize(items);
 
     // A sequence operation builds a List<T> local, so the target container is created from it
     // without the extra copy that the generic form would make for a List<T> parameter.

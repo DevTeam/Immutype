@@ -90,6 +90,8 @@ Immutype supports nullable reference and value types. It generates collection op
 - ```IImmutableStack<T>```
 - ```FrozenSet<T>```
 
+For `ImmutableSortedSet<T>` the generated methods return a sorted set with the same `KeyComparer` as the original one.
+
 For a dictionary parameter the generated methods work with key/value pairs, so a caller writes `AddItems(("math", 5))` instead of building a whole dictionary. A pair with an existing key replaces its value.
 
 - ```Foo WithItems(this Foo it, params (TKey Key, TValue Value)[] items)``` - to replace all pairs
@@ -102,6 +104,8 @@ For a dictionary parameter the generated methods work with key/value pairs, so a
 - ```Foo ClearItems(this Foo it)``` - to clear all pairs
 
 These dictionary methods support `Dictionary<TKey, TValue>`, `IDictionary<TKey, TValue>`, `IReadOnlyDictionary<TKey, TValue>`, `ImmutableDictionary<TKey, TValue>`, `IImmutableDictionary<TKey, TValue>`, `ImmutableSortedDictionary<TKey, TValue>`, `ConcurrentDictionary<TKey, TValue>` and `FrozenDictionary<TKey, TValue>`.
+
+For `ImmutableSortedDictionary<TKey, TValue>` the generated methods keep the `KeyComparer` and `ValueComparer` of the original dictionary, so an added pair whose key equals an existing key under the comparer replaces the value of that key.
 
 ## Options
 

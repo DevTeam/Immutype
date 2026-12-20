@@ -46,7 +46,7 @@ internal sealed class MethodWithFactory(IMethodWriter writer) : IMethodFactory
         if (collection != null)
         {
             var paramsType = collection.ParamsType;
-            var value = collection.IsArray ? context.ArgumentName : collection.Materialize(context.ArgumentName);
+            var value = collection.IsArray ? context.ArgumentName : collection.Materialize(context.ArgumentName, context.MemberAccess);
             var attributes = parameter.Attributes;
             var declaration = $"params {paramsType} {context.ArgumentName}";
             if (attributes.Length > 0)

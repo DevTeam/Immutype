@@ -301,6 +301,84 @@ public class DictionaryTests
     }
 
     [Fact]
+    public void ShouldKeepComparersOfAnImmutableSortedDictionary()
+    {
+        // Given
+        const string statements = """
+                                  var original = ImmutableSortedDictionary.Create<string, int>(StringComparer.OrdinalIgnoreCase, EqualityComparer<int>.Default).SetItem("a", 1);
+                                  var rec = new Rec(original);
+                                  var added = rec.AddItems(("A", 2), ("B", 3));
+                                  System.Console.WriteLine(string.Join(',', added.items.Select(pair => $"{pair.Key}={pair.Value}")));
+                                  System.Console.WriteLine(added.items.KeyComparer.Equals(StringComparer.OrdinalIgnoreCase));
+                                  System.Console.WriteLine(added.items.ValueComparer.Equals(EqualityComparer<int>.Default));
+                                  var updated = rec.UpdateItems("A", value => value + 10);
+                                  System.Console.WriteLine(updated.items["a"]);
+                                  System.Console.WriteLine(updated.items.KeyComparer.Equals(StringComparer.OrdinalIgnoreCase));
+                                  var cleared = rec.ClearItems();
+                                  System.Console.WriteLine(cleared.items.Count);
+                                  System.Console.WriteLine(cleared.items.KeyComparer.Equals(StringComparer.OrdinalIgnoreCase));
+                                  System.Console.WriteLine(cleared.items.ValueComparer.Equals(EqualityComparer<int>.Default));
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using System.Collections.Immutable;
+                         using System.Linq;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableSortedDictionary<string, int> items);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["a=2,B=3", "True", "True", "11", "True", "0", "True", "True"], generatedCode);
+        generatedCode.ShouldContain("KeyComparer");
+        generatedCode.ShouldContain("ValueComparer");
+    }
+
+    [Fact]
+    public void ShouldKeepTheKeyComparerOfANullableImmutableSortedDictionary()
+    {
+        // Given
+        const string statements = """
+                                  var rec = new Rec(null);
+                                  var added = rec.AddItems(("A", 1));
+                                  System.Console.WriteLine(added.items!["A"]);
+                                  System.Console.WriteLine(added.items!.KeyComparer.Equals(Comparer<string>.Default));
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using System.Collections.Immutable;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableSortedDictionary<string, int>? items);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            NullableContextOptions = Microsoft.CodeAnalysis.NullableContextOptions.Enable,
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["1", "True"], generatedCode);
+        generatedCode.ShouldContain("ImmutableSortedDictionary<string, int>.Empty");
+    }
+
+    [Fact]
     public void ShouldNotTreatACustomTypeNamedDictionaryAsADictionary()
     {
         // Given

@@ -185,6 +185,82 @@ public class SequenceTests
     }
 
     [Fact]
+    public void ShouldKeepTheComparerOfAnImmutableSortedSet()
+    {
+        // Given
+        const string statements = """
+                                  var descending = System.Collections.Generic.Comparer<int>.Create((left, right) => right.CompareTo(left));
+                                  var original = ImmutableSortedSet.Create(descending, 1, 3);
+                                  var rec = new Rec(original);
+                                  var added = rec.AddVals(2);
+                                  System.Console.WriteLine(string.Join(',', added.vals));
+                                  System.Console.WriteLine(added.vals.KeyComparer.Equals(descending));
+                                  var mapped = rec.MapVals(val => val * 10);
+                                  System.Console.WriteLine(string.Join(',', mapped.vals));
+                                  System.Console.WriteLine(mapped.vals.KeyComparer.Equals(descending));
+                                  var cleared = rec.ClearVals();
+                                  System.Console.WriteLine(cleared.vals.Count);
+                                  System.Console.WriteLine(cleared.vals.KeyComparer.Equals(descending));
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using System.Collections.Immutable;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableSortedSet<int> vals);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["3,2,1", "True", "30,10", "True", "0", "True"], generatedCode);
+        generatedCode.ShouldContain("ImmutableSortedSet.CreateRange<int>");
+        generatedCode.ShouldContain("KeyComparer");
+    }
+
+    [Fact]
+    public void ShouldKeepTheComparerOfAnImmutableSortedSetInWith()
+    {
+        // Given
+        const string statements = """
+                                  var descending = System.Collections.Generic.Comparer<int>.Create((left, right) => right.CompareTo(left));
+                                  var rec = new Rec(ImmutableSortedSet.Create(descending, 1, 2));
+                                  var with = rec.WithVals(3, 4);
+                                  System.Console.WriteLine(string.Join(',', with.vals));
+                                  System.Console.WriteLine(with.vals.KeyComparer.Equals(descending));
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using System.Collections.Generic;
+                         using System.Collections.Immutable;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(ImmutableSortedSet<int> vals);
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["4,3", "True"], generatedCode);
+        generatedCode.ShouldContain("KeyComparer");
+    }
+
+    [Fact]
     public void ShouldKeepAFrozenSet()
     {
         // Given

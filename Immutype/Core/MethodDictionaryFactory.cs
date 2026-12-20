@@ -15,9 +15,16 @@ internal sealed class MethodDictionaryFactory(IMethodWriter writer) : IMethodFac
         var argumentName = context.ArgumentName;
         var pairsType = dictionary.PairsType;
         var pairsSequenceType = dictionary.PairsSequenceType;
-        var current = dictionary.OrEmpty(context.MemberAccess, context.Parameter.IsNullable);
-        var local = $"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>({current});";
-        var copy = context.CreateCopy(dictionary.Target("__items"));
+        var isSorted = dictionary.IsSorted;
+        // The comparers of the original sorted dictionary are taken from the local, so the member
+        // is read once per operation.
+        var current = dictionary.OrEmpty(isSorted ? "__source" : context.MemberAccess, context.Parameter.IsNullable);
+        var local = isSorted
+            ? $"var __items = new global::System.Collections.Generic.SortedDictionary<{dictionary.KeyType}, {dictionary.ValueType}>({current}, {dictionary.KeyComparer("__source")});"
+            : $"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>({current});";
+        var copy = context.CreateCopy(isSorted
+            ? dictionary.Target("__items", "__source")
+            : dictionary.Target("__items"));
 
         // A dictionary has unique keys, so a pair with an existing key replaces its value.
         WritePairsMethod("With", pairsType);
@@ -42,6 +49,7 @@ internal sealed class MethodDictionaryFactory(IMethodWriter writer) : IMethodFac
                 code.AppendLine();
             }
 
+            AppendSource(code);
             code.AppendLine(local);
             code.AppendLine("__items[__key] = __value(__items[__key]);");
             code.AppendLine();
@@ -54,24 +62,46 @@ internal sealed class MethodDictionaryFactory(IMethodWriter writer) : IMethodFac
 
         if (context.Extensions.Spec.Options.Clear)
         {
-            writer.Write(context, $"Clear{name}", $"Clear <c>{name}</c>.",
-                context.CreateCopy(dictionary.Target($"new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>()")),
-                guardReceiver: false);
+            if (isSorted)
+            {
+                writer.WriteBody(context, $"Clear{name}", $"Clear <c>{name}</c>.", code =>
+                {
+                    AppendSource(code);
+                    code.AppendLine($"return {context.CreateCopy(dictionary.Target($"global::System.Linq.Enumerable.Empty<{dictionary.PairType}>()", "__source"))};");
+                }, guardReceiver: false);
+            }
+            else
+            {
+                writer.Write(context, $"Clear{name}", $"Clear <c>{name}</c>.",
+                    context.CreateCopy(dictionary.Target($"new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>()")),
+                    guardReceiver: false);
+            }
         }
 
         return;
+
+        void AppendSource(LineBuilder code)
+        {
+            if (isSorted)
+            {
+                code.AppendLine($"var __source = {context.MemberAccess};");
+            }
+        }
 
         void WritePairsMethod(string prefix, string argumentType)
         {
             var isParams = argumentType == pairsType;
             writer.WriteBody(context, $"{prefix}{name}", $"{(prefix == "With" ? "Set" : "Add")} <c>{name}</c>.", code =>
             {
+                AppendSource(code);
                 code.AppendLine(prefix == "With"
-                    ? $"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>();"
+                    ? (isSorted
+                        ? $"var __items = new global::System.Collections.Generic.SortedDictionary<{dictionary.KeyType}, {dictionary.ValueType}>({dictionary.KeyComparer("__source")});"
+                        : $"var __items = new global::System.Collections.Generic.Dictionary<{dictionary.KeyType}, {dictionary.ValueType}>();")
                     : local);
                 WritePairs(code, argumentName);
                 code.AppendLine();
-                code.AppendLine($"return {context.CreateCopy(dictionary.Target("__items"))};");
+                code.AppendLine($"return {context.CreateCopy(isSorted ? dictionary.Target("__items", "__source") : dictionary.Target("__items"))};");
             }, $"{(isParams ? "params " : string.Empty)}{argumentType} {argumentName}",
                 $"<c>{name}</c> pairs to be {(prefix == "With" ? "set" : "added")} into the copy of the instance.",
                 argumentType);
@@ -84,6 +114,7 @@ internal sealed class MethodDictionaryFactory(IMethodWriter writer) : IMethodFac
                 : $"global::System.Collections.Generic.IEnumerable<{dictionary.KeyType}>";
             writer.WriteBody(context, $"Remove{name}Keys", $"Remove keys from <c>{name}</c>.", code =>
             {
+                AppendSource(code);
                 code.AppendLine(local);
                 code.AppendLine($"foreach (var __key in {argumentName})");
                 using (code.Block())

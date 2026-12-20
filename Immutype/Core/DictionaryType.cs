@@ -10,6 +10,16 @@ internal sealed record DictionaryType(string KeyType, string ValueType, string C
 
     public string PairsSequenceType => $"global::System.Collections.Generic.IEnumerable<({KeyType} Key, {ValueType} Value)>";
 
+    public bool IsSorted => Container == "ImmutableSortedDictionary";
+
+    // The sorted dictionary keeps both comparers of the source value, so a copy compares keys
+    // and values the same way as the original.
+    public string KeyComparer(string source) =>
+        $"({source}?.KeyComparer ?? global::System.Collections.Generic.Comparer<{KeyType}>.Default)";
+
+    public string ValueComparer(string source) =>
+        $"({source}?.ValueComparer ?? global::System.Collections.Generic.EqualityComparer<{ValueType}>.Default)";
+
     // The type the property accepts, built from a mutable dictionary of the same pairs.
     public string Target(string items) =>
         Container switch
@@ -21,7 +31,17 @@ internal sealed record DictionaryType(string KeyType, string ValueType, string C
             _ => $"new global::System.Collections.Generic.Dictionary<{KeyType}, {ValueType}>({items})"
         };
 
+    public string Target(string items, string source) =>
+        IsSorted
+            ? $"global::System.Collections.Immutable.ImmutableSortedDictionary.CreateRange<{KeyType}, {ValueType}>({KeyComparer(source)}, {ValueComparer(source)}, {items})"
+            : Target(items);
+
     public string Empty => $"global::System.Linq.Enumerable.Empty<{PairType}>()";
 
-    public string OrEmpty(string items, bool nullable) => nullable ? $"({items} ?? {Empty})" : items;
+    public string OrEmpty(string items, bool nullable) =>
+        nullable
+            ? IsSorted
+                ? $"({items} ?? global::System.Collections.Immutable.ImmutableSortedDictionary<{KeyType}, {ValueType}>.Empty)"
+                : $"({items} ?? {Empty})"
+            : items;
 }
