@@ -20,6 +20,9 @@ namespace Immutype
 
             context.RegisterSourceOutput(options, (ctx, value) =>
             {
+                // The contracts are the API of Immutype itself, so an assembly that takes them from
+                // another package suppresses their generation with the ImmutypeAPI property and
+                // still gets the methods for its own target types.
                 if (!value.IsApiEnabled)
                 {
                     return;
@@ -40,11 +43,6 @@ namespace Immutype
             var sources = results.Combine(options).Select((pair, _) => (pair.Left, pair.Right));
             context.RegisterSourceOutput(sources, (ctx, pair) =>
             {
-                if (!pair.Right.IsApiEnabled)
-                {
-                    return;
-                }
-
                 var culture = pair.Right.Culture;
                 foreach (var diagnostic in pair.Left.Diagnostics)
                 {

@@ -9,6 +9,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 public static class TestExtensions
 {
@@ -57,13 +58,21 @@ public static class TestExtensions
             .AddSyntaxTrees(additionalCode);
 
         var generator = new SourceGenerator();
+        var optionsProvider = curOptions.ImmutypeApi == null
+            ? null
+            : new TestAnalyzerConfigOptionsProvider(new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                { "build_property.ImmutypeAPI", curOptions.ImmutypeApi },
+                { "build_property.ImmutypeCulture", "en" }
+            });
         var driver = CSharpGeneratorDriver.Create(
 #if ROSLYN38
             [generator],
 #else
             [generator.AsSourceGenerator()],
 #endif
-            parseOptions: parseOptions)
+            parseOptions: parseOptions,
+            optionsProvider: optionsProvider)
             .RunGeneratorsAndUpdateCompilation(compilation, out var updatedCompilation, out var diagnostics);
 
         generatedCode = string.Join(Environment.NewLine, driver.GetRunResult().Results
@@ -197,4 +206,24 @@ public static class TestExtensions
 
     private static string GetSystemAssemblyPathByName(string assemblyName) =>
         Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location) ?? string.Empty, assemblyName);
+
+    // The generator reads its build properties from the analyzer config options, so a test passes
+    // them the same way the compiler does.
+    private sealed class TestAnalyzerConfigOptionsProvider(IDictionary<string, string> values) : AnalyzerConfigOptionsProvider
+    {
+        private readonly AnalyzerConfigOptions _options = new TestAnalyzerConfigOptions(values);
+
+        public override AnalyzerConfigOptions GlobalOptions => _options;
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => _options;
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => _options;
+
+        private sealed class TestAnalyzerConfigOptions(IDictionary<string, string> values) : AnalyzerConfigOptions
+        {
+#pragma warning disable CS8765
+            public override bool TryGetValue(string key, out string? value) => values.TryGetValue(key, out value);
+#pragma warning restore CS8765
+        }
+    }
 }

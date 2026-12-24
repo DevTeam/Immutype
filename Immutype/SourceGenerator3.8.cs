@@ -18,14 +18,15 @@ namespace Immutype
             }*/
 
             var root = Composition.Root;
-            if (context.AnalyzerConfigOptions.GlobalOptions.TryGetValue("build_property.ImmutypeAPI", out var valueStr) && bool.TryParse(valueStr, out var value) && value == false)
+            // The contracts are the API of Immutype itself, so an assembly that takes them from
+            // another package suppresses their generation with the ImmutypeAPI property and
+            // still gets the methods for its own target types.
+            if (!(context.AnalyzerConfigOptions.GlobalOptions.TryGetValue("build_property.ImmutypeAPI", out var valueStr) && bool.TryParse(valueStr, out var value) && value == false))
             {
-                return;
-            }
-
-            foreach (var source in root.ComponentsBuilder.Build(context.CancellationToken))
-            {
-                context.AddSource(source.HintName, source.Code);
+                foreach (var source in root.ComponentsBuilder.Build(context.CancellationToken))
+                {
+                    context.AddSource(source.HintName, source.Code);
+                }
             }
 
             // The incremental pipeline is not available here, so the culture is resolved through the

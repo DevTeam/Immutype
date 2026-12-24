@@ -16,4 +16,7 @@ public class RunOptions
     public LanguageVersion LanguageVersion = LanguageVersion.Latest;
 
     public NullableContextOptions NullableContextOptions = NullableContextOptions.Disable;
+
+    // The value of the ImmutypeAPI build property. Null keeps the generator default behavior.
+    public string? ImmutypeApi;
 }
