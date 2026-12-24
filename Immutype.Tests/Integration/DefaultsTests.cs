@@ -117,4 +117,73 @@ public class DefaultsTests
         generatedCode.ShouldNotContain(" WithDefaults(");
         generatedCode.ShouldNotContain(" WithDefaultAge(");
     }
+
+    [Fact]
+    public void ShouldNotDuplicateCaseDifferingMembersInWithDefaults()
+    {
+        // Given
+        const string statements = "System.Console.WriteLine(new Rec(\"a.txt\", \"b.txt\").WithDefaults());";
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(string Filename = "left.txt", string FileName = "right.txt");
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe(["Rec { Filename = left.txt, FileName = right.txt }"], generatedCode);
+        generatedCode.ShouldContain("it with { Filename = \"left.txt\", FileName = \"right.txt\" }");
+    }
+
+    [Fact]
+    public void ShouldResetAGetOnlyRedeclaredPropertyToItsDefault()
+    {
+        // Given
+        const string statements = """
+                                  var original = new Rec("Bob", "Dr");
+                                  System.Console.WriteLine(original);
+                                  System.Console.WriteLine(original.WithTitle("Prof"));
+                                  System.Console.WriteLine(original.WithDefaultTitle());
+                                  System.Console.WriteLine(original.WithDefaults());
+                                  """;
+
+        // When
+        var output = """
+                     namespace Sample
+                     {
+                         using System;
+                         using Immutype;
+
+                         [Target]
+                         public record Rec(string Name = "John", string Title = "Mr")
+                         {
+                             public string Title { get; } = string.IsNullOrWhiteSpace(Title)
+                                 ? "no-title"
+                                 : Title;
+                         }
+                     }
+                     """.Run(out var generatedCode, new RunOptions
+        {
+            Statements = statements
+        });
+
+        // Then
+        output.ShouldBe([
+            "Rec { Name = Bob, Title = Dr }",
+            "Rec { Name = Bob, Title = Prof }",
+            "Rec { Name = Bob, Title = Mr }",
+            "Rec { Name = John, Title = Mr }"
+        ], generatedCode);
+        generatedCode.ShouldContain("new global::Sample.Rec(");
+        generatedCode.ShouldNotContain("with {");
+    }
 }
