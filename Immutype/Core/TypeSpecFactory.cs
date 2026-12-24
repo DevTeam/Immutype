@@ -20,6 +20,14 @@ internal sealed class TypeSpecFactory(
         var main = parts[0];
         var diagnostics = new List<DiagnosticInfo>();
 
+        // The filter sees only the syntax of the attribute, so a type with an attribute named
+        // Target from another namespace reaches the transform. Such a type is not marked by
+        // Immutype, so nothing is generated for it and no diagnostic is reported.
+        if (!parts.Any(part => syntaxInfo.HasTargetAttribute(part, compilation)))
+        {
+            return TypeSpecResult.Empty;
+        }
+
         var unionCases = parts.Select(syntaxInfo.GetUnionCases).FirstOrDefault(cases => cases != null);
 
         IReadOnlyList<ParameterSyntax>? parameters = null;
@@ -40,7 +48,7 @@ internal sealed class TypeSpecFactory(
                     from part in parts
                     from ctor in part.Members.OfType<ConstructorDeclarationSyntax>()
                     where ctor.ParameterList.Parameters.Count > 0 && ctor.Modifiers.Any(i => i.IsKind(SyntaxKind.PublicKeyword) || i.IsKind(SyntaxKind.InternalKeyword)) || !ctor.Modifiers.Any()
-                    let weight = ctor.ParameterList.Parameters.Count + (syntaxInfo.HasTargetAttribute(ctor) ? 0xffff : 0)
+                    let weight = ctor.ParameterList.Parameters.Count + (syntaxInfo.HasTargetAttribute(ctor, compilation) ? 0xffff : 0)
                     orderby weight descending
                     select ctor)
                 .FirstOrDefault()
@@ -54,7 +62,7 @@ internal sealed class TypeSpecFactory(
 
         // A class without any constructor is copied through an object initializer, so its settable
         // members, including the `required` and `init` ones, become the parameters of the methods.
-        var setters = syntaxInfo.GetOptions(parts).Setters;
+        var setters = syntaxInfo.GetOptions(parts, compilation).Setters;
         var properties = parameters == null && unionCases == null && copyStrategy == CopyStrategy.Initializer
             ? GetInitializerProperties(parts, setters).ToArray()
             : null;
@@ -130,7 +138,7 @@ internal sealed class TypeSpecFactory(
             new EquatableArray<ParameterSpec>(BuildParameters().ToArray()),
             isUnion ? GetAvailableParameterName("value") : null,
             new EquatableArray<string>(unionCases?.Parameters.Select(casesParameter => casesParameter.Type?.ToString() ?? string.Empty).ToArray() ?? Array.Empty<string>()),
-            syntaxInfo.GetOptions(parts),
+            syntaxInfo.GetOptions(parts, compilation),
             copyStrategy);
 
         return new TypeSpecResult(spec, new EquatableArray<DiagnosticInfo>(diagnostics.ToArray()));
@@ -156,7 +164,7 @@ internal sealed class TypeSpecFactory(
                 }
 
                 var parameterName = parameter.Identifier.ValueText;
-                var isIgnored = syntaxInfo.HasIgnoreAttribute(parameter)
+                var isIgnored = syntaxInfo.HasIgnoreAttribute(parameter, compilation)
                                 || syntaxInfo.IsMemberIgnored(parts, syntaxInfo.GetMemberName(parts, parameter.Identifier, compilation), compilation);
                 var memberName = syntaxInfo.GetMemberName(parts, parameter.Identifier, compilation);
                 if (!isIgnored && memberName == parameter.Identifier.Text && !HasMember(parts, parameterName))
@@ -203,8 +211,15 @@ internal sealed class TypeSpecFactory(
 
     // The filter selects every type the user marked, including a nested one: the extension class of
     // a nested type is generated in its namespace with the names of the containing types.
-    public static TypeSpecResult? CheckAccepted(TypeDeclarationSyntax syntax, ISyntaxInfo syntaxInfo)
+    public static TypeSpecResult? CheckAccepted(TypeDeclarationSyntax syntax, ISyntaxInfo syntaxInfo, Compilation compilation)
     {
+        // The syntax filter selects every type with an attribute named Target, so a type with an
+        // attribute from another namespace is checked here and gets neither methods nor warnings.
+        if (!syntaxInfo.HasTargetAttribute(syntax, compilation))
+        {
+            return TypeSpecResult.Empty;
+        }
+
         if (!syntaxInfo.IsAccessible(syntax.Modifiers))
         {
             return TypeSpecResult.FromDiagnostic(

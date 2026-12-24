@@ -15,23 +15,86 @@ internal sealed class SyntaxInfo : ISyntaxInfo
             ? type.ChildNodes().OfType<ParameterListSyntax>().FirstOrDefault()
             : null;
 
-    public bool HasTargetAttribute(MemberDeclarationSyntax member) =>
-        member.AttributeLists
-            .SelectMany(list => list.Attributes)
-            .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
-            .Any(name => name.ToString() is "Target" or "TargetAttribute");
+    private const string ImmutypeNamespace = "Immutype";
 
-    public bool HasIgnoreAttribute(ParameterSyntax parameter) =>
-        parameter.AttributeLists
-            .SelectMany(list => list.Attributes)
-            .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
-            .Any(name => name.ToString() is "Ignore" or "IgnoreAttribute");
+    // The filter sees only the syntax of the type, so it selects every type with an attribute
+    // named Target. The transform resolves the attribute and accepts only Immutype.TargetAttribute.
+    public bool HasTargetAttributeCandidate(MemberDeclarationSyntax member) =>
+        GetAttributes(member.AttributeLists).Any(attribute => IsNamed(attribute, "Target"));
 
-    private bool HasIgnoreAttribute(MemberDeclarationSyntax member) =>
-        member.AttributeLists
-            .SelectMany(list => list.Attributes)
-            .Select(attribute => attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name)
-            .Any(name => name.ToString() is "Ignore" or "IgnoreAttribute");
+    public bool HasTargetAttribute(MemberDeclarationSyntax member, Compilation compilation) =>
+        GetAttributes(member.AttributeLists).Any(attribute => IsImmutypeAttribute(attribute, compilation, "Target"));
+
+    public bool HasIgnoreAttribute(ParameterSyntax parameter, Compilation compilation) =>
+        GetAttributes(parameter.AttributeLists).Any(attribute => IsImmutypeAttribute(attribute, compilation, "Ignore"));
+
+    private static bool HasIgnoreAttribute(MemberDeclarationSyntax member, Compilation compilation) =>
+        GetAttributes(member.AttributeLists).Any(attribute => IsImmutypeAttribute(attribute, compilation, "Ignore"));
+
+    private static IEnumerable<AttributeSyntax> GetAttributes(IEnumerable<AttributeListSyntax> attributeLists) =>
+        attributeLists.SelectMany(list => list.Attributes);
+
+    private static bool IsNamed(AttributeSyntax attribute, string name) =>
+        GetSimpleName(attribute.Name) is var simpleName
+        && (simpleName == name || simpleName == name + "Attribute");
+
+    private static string GetSimpleName(NameSyntax name) =>
+        name switch
+        {
+            QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+            AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name.Identifier.ValueText,
+            SimpleNameSyntax simple => simple.Identifier.ValueText,
+            _ => name.ToString()
+        };
+
+    // The contracts of Immutype are generated in the same run, so the semantic model does not see
+    // Immutype.TargetAttribute and Immutype.IgnoreAttribute. Such an attribute is recognized by its
+    // name: a resolved attribute of another namespace is rejected, and an unresolved one only when
+    // it is qualified by another namespace. A fully qualified Immutype attribute is accepted either way.
+    private static bool IsImmutypeAttribute(AttributeSyntax attribute, Compilation compilation, string name)
+    {
+        if (!IsNamed(attribute, name))
+        {
+            return false;
+        }
+
+        if (compilation.GetSemanticModel(attribute.SyntaxTree).GetSymbolInfo(attribute).Symbol is IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: { TypeKind: not TypeKind.Error } attributeType })
+        {
+            return attributeType.ToDisplayString() == $"{ImmutypeNamespace}.{name}Attribute";
+        }
+
+        return attribute.Name switch
+        {
+            SimpleNameSyntax => true,
+            QualifiedNameSyntax qualified => IsImmutypeQualifier(qualified.Left),
+            _ => false
+        };
+    }
+
+    private static bool IsImmutypeAttribute(AttributeData attribute, Compilation compilation, string name)
+    {
+        if (attribute.AttributeClass is { TypeKind: not TypeKind.Error } attributeClass)
+        {
+            return attributeClass.ToDisplayString() == $"{ImmutypeNamespace}.{name}Attribute";
+        }
+
+        if (attribute.ApplicationSyntaxReference?.GetSyntax() is AttributeSyntax attributeSyntax)
+        {
+            return IsImmutypeAttribute(attributeSyntax, compilation, name);
+        }
+
+        return attribute.AttributeClass?.Name is { } className
+            && (className == name || className == name + "Attribute");
+    }
+
+    private static bool IsImmutypeQualifier(NameSyntax qualifier) =>
+        qualifier switch
+        {
+            IdentifierNameSyntax identifier => identifier.Identifier.ValueText == ImmutypeNamespace,
+            AliasQualifiedNameSyntax aliasQualified => aliasQualified.Alias.Identifier.ValueText == "global"
+                && aliasQualified.Name.Identifier.ValueText == ImmutypeNamespace,
+            _ => false
+        };
 
     public bool IsMemberIgnored(IReadOnlyList<TypeDeclarationSyntax> parts, string memberName, Compilation compilation)
     {
@@ -40,7 +103,7 @@ internal sealed class SyntaxInfo : ISyntaxInfo
         if (compilation.GetSemanticModel(parts[0].SyntaxTree).GetDeclaredSymbol(parts[0]) is { } symbol)
         {
             var member = symbol.GetMembers(memberName).FirstOrDefault();
-            if (member != null && member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "Ignore" or "IgnoreAttribute"))
+            if (member != null && member.GetAttributes().Any(attribute => IsImmutypeAttribute(attribute, compilation, "Ignore")))
             {
                 return true;
             }
@@ -50,10 +113,10 @@ internal sealed class SyntaxInfo : ISyntaxInfo
         {
             switch (member)
             {
-                case PropertyDeclarationSyntax property when property.Identifier.ValueText == memberName && HasIgnoreAttribute(property):
+                case PropertyDeclarationSyntax property when property.Identifier.ValueText == memberName && HasIgnoreAttribute(property, compilation):
                     return true;
 
-                case FieldDeclarationSyntax field when field.Declaration.Variables.Any(variable => variable.Identifier.ValueText == memberName) && HasIgnoreAttribute(field):
+                case FieldDeclarationSyntax field when field.Declaration.Variables.Any(variable => variable.Identifier.ValueText == memberName) && HasIgnoreAttribute(field, compilation):
                     return true;
             }
         }
@@ -166,14 +229,13 @@ internal sealed class SyntaxInfo : ISyntaxInfo
         return CopyStrategy.Initializer;
     }
 
-    public TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts)
+    public TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts, Compilation compilation)
     {
         var attributes =
             from part in parts
             from list in part.AttributeLists
             from attribute in list.Attributes
-            let name = attribute.Name is QualifiedNameSyntax qualified ? qualified.Right : attribute.Name
-            where name.ToString() is "Target" or "TargetAttribute"
+            where IsImmutypeAttribute(attribute, compilation, "Target")
             select attribute;
 
         var options = TargetOptions.Default;

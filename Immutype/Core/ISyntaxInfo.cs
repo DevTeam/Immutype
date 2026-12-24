@@ -6,9 +6,12 @@ internal interface ISyntaxInfo
 
     ParameterListSyntax? GetUnionCases(TypeDeclarationSyntax type);
 
-    bool HasTargetAttribute(MemberDeclarationSyntax member);
+    // A syntax-only prefilter: the type has an attribute named Target, so the transform resolves it.
+    bool HasTargetAttributeCandidate(MemberDeclarationSyntax member);
 
-    bool HasIgnoreAttribute(ParameterSyntax parameter);
+    bool HasTargetAttribute(MemberDeclarationSyntax member, Compilation compilation);
+
+    bool HasIgnoreAttribute(ParameterSyntax parameter, Compilation compilation);
 
     bool IsMemberIgnored(IReadOnlyList<TypeDeclarationSyntax> parts, string memberName, Compilation compilation);
 
@@ -23,5 +26,5 @@ internal interface ISyntaxInfo
     // without one is copied through an object initializer.
     CopyStrategy GetCopyStrategy(IReadOnlyList<TypeDeclarationSyntax> parts, bool hasPrimaryConstructor);
 
-    TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts);
+    TargetOptions GetOptions(IReadOnlyList<TypeDeclarationSyntax> parts, Compilation compilation);
 }

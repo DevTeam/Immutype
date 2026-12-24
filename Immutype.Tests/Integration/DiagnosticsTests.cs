@@ -65,6 +65,27 @@ public class DiagnosticsTests
     }
 
     [Fact]
+    public void ShouldNotReportAnInaccessibleTypeWithATargetAttributeFromAnotherNamespace()
+    {
+        // When
+        var diagnostics = Generate("""
+                                   namespace Other
+                                   {
+                                       public class TargetAttribute : System.Attribute { }
+                                   }
+
+                                   namespace Sample
+                                   {
+                                       [Other.Target]
+                                       private record Item(int Value);
+                                   }
+                                   """);
+
+        // Then
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void ShouldReportAParameterWithoutAMatchingMember()
     {
         // When

@@ -69,7 +69,7 @@ namespace Immutype
         private static TypeSpecResult Transform(TypeDeclarationSyntax syntax, Compilation compilation)
         {
             var root = Composition.Root;
-            return TypeSpecFactory.CheckAccepted(syntax, root.SyntaxInfo)
+            return TypeSpecFactory.CheckAccepted(syntax, root.SyntaxInfo, compilation)
                    ?? root.TypeSpecFactory.Create(syntax, compilation);
         }
     }

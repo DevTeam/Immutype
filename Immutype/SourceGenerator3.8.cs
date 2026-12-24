@@ -44,7 +44,7 @@ namespace Immutype
                         continue;
                     }
 
-                    var result = TypeSpecFactory.CheckAccepted(typeDeclarationSyntax, root.SyntaxInfo)
+                    var result = TypeSpecFactory.CheckAccepted(typeDeclarationSyntax, root.SyntaxInfo, semanticModel.Compilation)
                                  ?? root.TypeSpecFactory.Create(typeDeclarationSyntax, semanticModel.Compilation);
 
                     foreach (var diagnostic in result.Diagnostics)
