@@ -160,9 +160,9 @@ public class CopyStrategyTests
     {
         // Given
         const string statements = """
-                                  var original = new CommandLine("C:\\tools\\tool.exe", "C:\\work");
+                                  var original = new CommandLine("C:/tools/tool.exe", "C:/work");
                                   System.Console.WriteLine(original.ShortName);
-                                  var updated = original.WithWorkingDirectory("D:\\work");
+                                  var updated = original.WithWorkingDirectory("D:/work");
                                   System.Console.WriteLine(updated.ShortName);
                                   System.Console.WriteLine(updated.WorkingDirectory);
                                   System.Console.WriteLine(original.WithShortName("custom").ShortName);
@@ -197,7 +197,7 @@ public class CopyStrategyTests
         output.ShouldBe([
             "tool",
             "tool",
-            "D:\\work",
+            "D:/work",
             "custom",
             "tool",
             "tool"
