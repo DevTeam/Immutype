@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Artifacts/">
+    <File Path="Directory.Build.props" />
+  </Folder>
+  <Project Path="Build/Build.csproj" />
+  <Project Path="Immutype.Benchmark/Immutype.Benchmark.csproj" />
+  <Project Path="Immutype.Tests/Immutype.Tests.csproj" />
+  <Project Path="Immutype.UsageScenarios.Tests/Immutype.UsageScenarios.Tests.csproj" />
+  <Project Path="Immutype/Immutype.csproj" />
+</Solution>

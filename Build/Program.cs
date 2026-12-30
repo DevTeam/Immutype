@@ -1,4 +1,4 @@
-﻿// Run this from the working directory where the solution or project to build is located.
+// Run this from the working directory where the solution or project to build is located.
 
 using HostApi;
 using JetBrains.TeamCity.ServiceMessages.Write.Special;
@@ -6,7 +6,7 @@ using NuGet.Versioning;
 
 // ReSharper disable ArrangeTypeModifiers
 
-const string solutionFile = "Immutype.sln";
+const string solutionFile = "Immutype.slnx";
 const string configuration = "Release";
 const string packageId = "Immutype";
 Settings[] allSettings =
@@ -81,17 +81,20 @@ foreach (var settings in buildSettings)
     var props = settings.CreateBuildProps(nuGetVersion);
 
     new DotNetClean()
+        .WithProject(solutionFile)
         .WithConfiguration(configuration)
         .WithProps(props)
         .Build().EnsureSuccess();
 
     new DotNetTest()
+        .WithProject(solutionFile)
         .WithConfiguration(configuration)
         .WithProps(props)
         .Build().EnsureSuccess();
 
     var packagePath = Path.GetFullPath(Path.Combine(outputDir, $"roslyn{settings.AnalyzerRoslynVersion}"));
     new DotNetPack()
+        .WithProject(solutionFile)
         .WithConfiguration(configuration)
         .WithNoBuild(true)
         .WithOutput(packagePath)

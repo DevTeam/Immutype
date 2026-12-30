@@ -3,33 +3,43 @@ namespace Immutype.Tests.Integration;
 
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
-using System.Runtime.InteropServices;
+using System.Reflection;
+using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 public static class TestExtensions
 {
+    // The references and their metadata are loaded once and shared by every test, so a test does
+    // not reopen the same assemblies on each run.
+    private static readonly Lazy<MetadataReference[]> References = new(CreateReferences);
+
+    // The console output is redirected for the run, so only one program runs at a time.
+    private static readonly object ExecutionLock = new();
+
+    private static MetadataReference[] CreateReferences() => [
+        MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+        MetadataReference.CreateFromFile(GetSystemAssemblyPathByName("netstandard.dll")),
+        MetadataReference.CreateFromFile(GetSystemAssemblyPathByName("System.Runtime.dll")),
+        MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(List<object>).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(System.Collections.Concurrent.ConcurrentDictionary<object, object>).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(ImmutableList<object>).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(SortedSet<object>).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(Console).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(IServiceProvider).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(HttpClient).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(Uri).Assembly.Location),
+        MetadataReference.CreateFromFile(typeof(SourceGenerator).Assembly.Location)
+    ];
+
     private static CSharpCompilation CreateCompilation() =>
         CSharpCompilation
             .Create("Sample")
-            .AddReferences(
-                MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-                MetadataReference.CreateFromFile(GetSystemAssemblyPathByName("netstandard.dll")),
-                MetadataReference.CreateFromFile(GetSystemAssemblyPathByName("System.Runtime.dll")),
-                MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(List<object>).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(System.Collections.Concurrent.ConcurrentDictionary<object, object>).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(ImmutableList<object>).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(SortedSet<object>).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(Console).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(IServiceProvider).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(HttpClient).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(Uri).Assembly.Location),
-                MetadataReference.CreateFromFile(typeof(SourceGenerator).Assembly.Location));
+            .AddReferences(References.Value);
 
     public static IReadOnlyList<string> Run(this string setupCode, out string generatedCode, RunOptions? options = null)
     {
@@ -79,102 +89,76 @@ public static class TestExtensions
             .SelectMany(result => result.GeneratedSources)
             .Select(source => source.HintName + Environment.NewLine + Environment.NewLine + source.SourceText));
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning);
-        compilation = ((CSharpCompilation)updatedCompilation)
-            .AddSyntaxTrees(CSharpSyntaxTree.ParseText(hostCode, parseOptions))
-            .Check(generatedCode);
+        var compilationWithHost = ((CSharpCompilation)updatedCompilation)
+            .AddSyntaxTrees(CSharpSyntaxTree.ParseText(hostCode, parseOptions));
 
-        var tempFileName = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var assemblyPath = Path.ChangeExtension(tempFileName, "exe");
-        var configPath = Path.ChangeExtension(tempFileName, "runtimeconfig.json");
-        var runtime = RuntimeInformation.FrameworkDescription.Split(" ")[1];
-        var dotnetVersion = $"{Environment.Version.Major}.{Environment.Version.Minor}";
-        var config = """
-
-                     {
-                       "runtimeOptions": {
-                                 "tfm": "netV.V",
-                                 "framework": {
-                                     "name": "Microsoft.NETCore.App",
-                                     "version": "RUNTIME"
-                                 }
-                             }
-                     }
-                     """.Replace("V.V", dotnetVersion).Replace("RUNTIME", runtime);
-
-        try
-        {
-            var output = new List<string>();
-            File.WriteAllText(configPath, config);
-            var result = compilation.Emit(assemblyPath);
-            Assert.True(result.Success);
-
-            using var process = new Process();
-            process.StartInfo = new ProcessStartInfo
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                FileName = "dotnet",
-                ArgumentList = { assemblyPath }
-            };
-
-            try
-            {
-                process.OutputDataReceived += OnOutputDataReceived;
-                process.ErrorDataReceived += OnOutputDataReceived;
-
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-                process.WaitForExit();
-            }
-            finally
-            {
-                process.OutputDataReceived -= OnOutputDataReceived;
-                process.ErrorDataReceived -= OnOutputDataReceived;
-            }
-
-            Assert.True(process.ExitCode == 0, string.Join(Environment.NewLine, output));
-            return output;
-
-            void OnOutputDataReceived(object sender, DataReceivedEventArgs args)
-            {
-                if (args.Data == null)
-                {
-                    return;
-                }
-
-                lock (output)
-                {
-                    output.Add(args.Data);
-                }
-            }
-        }
-        finally
-        {
-            if (File.Exists(assemblyPath))
-            {
-                File.Delete(assemblyPath);
-            }
-
-            if (File.Exists(configPath))
-            {
-                File.Delete(configPath);
-            }
-        }
-    }
-
-    private static CSharpCompilation Check(this CSharpCompilation compilation, string generatedCode)
-    {
+        // Emit reports the same errors and warnings as GetDiagnostics, so the compilation is
+        // checked once by its own result.
+        using var assemblyStream = new MemoryStream();
+        var emitResult = compilationWithHost.Emit(assemblyStream);
         var errors = (
-                from diagnostic in compilation.GetDiagnostics()
+                from diagnostic in emitResult.Diagnostics
                 where diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning
                 select GetErrorMessage(diagnostic))
             .ToList();
+        Assert.False(!emitResult.Success || errors.Count != 0,
+            string.Join(Environment.NewLine + Environment.NewLine, errors) + Environment.NewLine + Environment.NewLine + generatedCode);
 
-        Assert.False(errors.Count != 0, string.Join(Environment.NewLine + Environment.NewLine, errors) + Environment.NewLine + Environment.NewLine + generatedCode);
-        return compilation;
+        assemblyStream.Position = 0;
+        return Execute(assemblyStream);
+    }
+
+    // The compiled program runs in the test process inside a collectible load context, with the
+    // console output redirected for the duration of the run. No external process, runtime config or
+    // temporary file is needed, so the run does not depend on the installed dotnet and leaves no
+    // files behind when the program or the test fails.
+    private static IReadOnlyList<string> Execute(Stream assemblyStream)
+    {
+        lock (ExecutionLock)
+        {
+            var originalOut = Console.Out;
+            var writer = new StringWriter();
+            try
+            {
+                Console.SetOut(writer);
+                var loadContext = new AssemblyLoadContext("Immutype.Tests", isCollectible: true);
+                try
+                {
+                    var assembly = loadContext.LoadFromStream(assemblyStream);
+                    var main = assembly.GetType("Sample.Program")?.GetMethod("Main", BindingFlags.Public | BindingFlags.Static)
+                               ?? throw new InvalidOperationException("The compiled program has no entry point.");
+                    try
+                    {
+                        main.Invoke(null, null);
+                    }
+                    catch (TargetInvocationException exception) when (exception.InnerException != null)
+                    {
+                        throw new InvalidOperationException(
+                            $"The compiled program failed: {exception.InnerException}{Environment.NewLine}{writer}",
+                            exception.InnerException);
+                    }
+                }
+                finally
+                {
+                    loadContext.Unload();
+                }
+            }
+            finally
+            {
+                Console.SetOut(originalOut);
+            }
+
+            var lines = writer.ToString()
+                .Split('\n')
+                .Select(line => line.TrimEnd('\r'))
+                .ToList();
+            if (lines.Count > 0 && lines[^1].Length == 0)
+            {
+                lines.RemoveAt(lines.Count - 1);
+            }
+
+            return lines;
+        }
     }
 
     private static string GetErrorMessage(Diagnostic diagnostic)
